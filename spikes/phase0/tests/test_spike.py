@@ -31,6 +31,17 @@ class CommonCode(unittest.TestCase):
         self.assertEqual(link.Frame(0x1234, 0xA1B2C3D4, b"hello", channel=3).header().hex(), vector)
 
 
+class AgentSession(unittest.TestCase):
+    def test_stalled_client_does_not_block_the_other_transport(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "session_test"
+            subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-pthread",
+                            f"-I{SPIKE / 'tests/stub'}", f"-I{SPIKE / 'common'}", f"-I{SPIKE / 'agent'}",
+                            "-include", "stdarg.h", str(SPIKE / "tests/session_test.c"),
+                            str(SPIKE / "agent/session.c"), str(SPIKE / "common/frame.c"), "-o", str(program)], check=True)
+            self.assertEqual(subprocess.run([str(program)], capture_output=True).returncode, 0)
+
+
 class FakeAgent(threading.Thread):
     """Answers one connection with `answer(frame) -> bytes`."""
 

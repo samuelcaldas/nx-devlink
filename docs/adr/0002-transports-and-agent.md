@@ -11,3 +11,7 @@ only for trusted networks. Built on libnx alone.
 
 **Consequences.** The agent spends system memory all the time: S4 measures it. If both transports do not fit together,
 only one is active at a time.
+
+**Rule from the spike.** Never send while holding a lock that the other transport needs. Each transport has its own reply
+buffer (512 KiB, sized for a screenshot), so a PC that stops reading blocks only its own transport. TCP also closes a
+connection that is silent for 30 s. libnx `usbComms` has no time limit: a stalled USB write waits for the next reader.

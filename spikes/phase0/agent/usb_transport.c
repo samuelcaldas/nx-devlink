@@ -9,6 +9,7 @@
 
 static Thread thread;
 static alignas(0x1000) u8 request[REQUEST_CAPACITY];
+static alignas(0x1000) u8 output[REPLY_CAPACITY];
 
 static bool usb_read_all(void *buffer, size_t size)
 {
@@ -26,7 +27,7 @@ static void serve(void *argument)
 {
     (void)argument;
     for (;;) {
-        session_serve(&USB, request);
+        session_serve(&USB, request, output);
         svcSleepThread(RETRY_NS);
     }
 }

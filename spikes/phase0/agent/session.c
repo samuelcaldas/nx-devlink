@@ -49,13 +49,14 @@ static bool read_request(const struct transport *transport, struct frame_header 
     return frame_check(raw, header, request);
 }
 
-static bool serve_request(const struct transport *transport, const struct frame_header *header, const u8 *request)
+static bool serve_request(const struct transport *transport, const struct frame_header *header, const u8 *request,
+                          u8 *output)
 {
     mutexLock(&commands_lock);
-    struct reply reply = commands_run(header->type, request, header->length);
-    bool sent = send_reply(transport, header->sequence, reply);
+    struct reply reply = commands_run(header->type, request, header->length, output);
     mutexUnlock(&commands_lock);
-    return sent;
+    /* Sent without the lock: a PC that stops reading may block only its own transport. */
+    return send_reply(transport, header->sequence, reply);
 }
 
 static bool open_session(const struct transport *transport, struct frame_header *header, u8 *request)
@@ -71,7 +72,7 @@ static bool open_session(const struct transport *transport, struct frame_header 
                       (struct reply){.type = MESSAGE_HELLO, .data = GREETING, .length = sizeof GREETING - 1});
 }
 
-void session_serve(const struct transport *transport, u8 *request)
+void session_serve(const struct transport *transport, u8 *request, u8 *output)
 {
     struct frame_header header;
     if (!open_session(transport, &header, request))
@@ -83,7 +84,7 @@ void session_serve(const struct transport *transport, u8 *request)
             send_reply(transport, header.sequence, (struct reply){.type = MESSAGE_HELLO});
             continue;
         }
-        if (!serve_request(transport, &header, request))
+        if (!serve_request(transport, &header, request, output))
             break;
     }
     mutexLock(&commands_lock);

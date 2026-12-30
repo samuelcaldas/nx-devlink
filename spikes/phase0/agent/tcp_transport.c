@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include "agent.h"
@@ -11,10 +12,12 @@
 #define THREAD_STACK_BYTES 0x4000
 #define THREAD_PRIORITY 0x2D
 #define THREAD_CORE 3
+#define STALL_SECONDS 30 /* a silent PC must not hold the only connection */
 #define RETRY_NS 2000000000ULL
 
 static Thread thread;
 static u8 request[REQUEST_CAPACITY];
+static alignas(0x1000) u8 output[REPLY_CAPACITY];
 static int client = -1;
 
 static bool tcp_read_all(void *buffer, size_t size)
@@ -63,8 +66,11 @@ static int open_listener(void)
 /* Accepts until the listener breaks, which happens when the network changes or the console sleeps. */
 static void accept_clients(int listener)
 {
+    const struct timeval limit = {.tv_sec = STALL_SECONDS};
     while ((client = accept(listener, NULL, NULL)) >= 0) {
-        session_serve(&TCP, request);
+        setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
+        setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit);
+        session_serve(&TCP, request, output);
         close(client);
     }
 }

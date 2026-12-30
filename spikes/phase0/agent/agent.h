@@ -8,6 +8,7 @@
 #include "frame.h"
 
 #define REQUEST_CAPACITY 0x10000u
+#define REPLY_CAPACITY 0x80000u /* a screenshot */
 #define TOKEN_CAPACITY 65u
 
 /* A byte stream to the PC. Both functions return true only when all `size` bytes were moved. */
@@ -39,10 +40,11 @@ struct reply {
 };
 
 /* session.c: serves one connected PC until the stream ends. */
-void session_serve(const struct transport *transport, u8 *request);
-/* commands.c: runs one command. The reply data stays valid until the next call; callers hold commands_lock. */
+void session_serve(const struct transport *transport, u8 *request, u8 *output);
+/* commands.c: runs one command; callers hold commands_lock. The reply points into `payload` or `output`
+ * (REPLY_CAPACITY bytes), which belong to the caller, so it can be sent after the lock is released. */
 extern Mutex commands_lock;
-struct reply commands_run(u16 type, const u8 *payload, u32 length);
+struct reply commands_run(u16 type, const u8 *payload, u32 length, u8 *output);
 /* ipc_server.c */
 Result ipc_server_start(void);
 const struct ring *ipc_server_ring(void);
