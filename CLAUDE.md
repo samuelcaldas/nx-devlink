@@ -3,7 +3,8 @@
 Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sysmodule, launcher NRO, client library.
 
 - [README](README.md): read when you need the status and the quick start.
-- [Handover](docs/handoff-2026-12-30.md): read at the start: open tasks, sessions, shared resources, the owner's rules.
+- `local/handoff-2026-12-30.md` (owner's PC only, not in Git): read at the start: open tasks, sessions, shared resources, the owner's rules.
+- [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md): read before changing the rules for contributors or the CI (`.github/workflows/ci.yml`).
 - [docs/README.md](docs/README.md): read when looking for a spec, plan, decision or runbook.
 
 ## Commands
@@ -26,7 +27,8 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 
 ## Rules
 - No game names, paths or markers in the core. They belong to the `nxdev.toml` of each port.
-- Never publish, or copy anything to a console, without the owner's OK.
+- This repository is public (`samuelcaldas/nx-devlink`): notes about the owner's PC, sessions or network go to `local/`.
+- Never publish builds, or copy anything to a console, without the owner's OK.
 - Never commit tokens, keys, firmware, `.nro`, console serial numbers or LAN addresses.
 - New code is MIT and uses libnx only (ISC) on the console. Check the license before copying from sphaira,
   sys-botbase, libstratosphere or others: several are GPL.

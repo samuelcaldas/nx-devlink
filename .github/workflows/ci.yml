@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y gcc libssl-dev shellcheck
+      - run: pip install -r spikes/phase0/host/requirements.txt
+      - run: python -m unittest discover -s spikes/phase0/tests
+      - run: python scripts/check_sphaira_ftp.py
+      - run: python scripts/check_keep_awake.py
+      - run: scripts/check_console_turn.sh
+      - run: shellcheck scripts/*.sh scripts/spikes/*.sh

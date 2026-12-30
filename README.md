@@ -1,5 +1,8 @@
 # nx-devlink
 
+[![CI](https://github.com/samuelcaldas/nx-devlink/actions/workflows/ci.yml/badge.svg)](https://github.com/samuelcaldas/nx-devlink/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Send a build to a Nintendo Switch, start it with full memory, follow its log live and collect its crashes, from the PC
 and without touching the console. Made for homebrew ports of any kind; no game code lives here.
 
@@ -20,4 +23,9 @@ fork of it. Use it only on a network you trust: the token crosses the network in
 
 ## Documentation
 
-[docs/README.md](docs/README.md) lists everything. License: [MIT](LICENSE).
+[docs/README.md](docs/README.md) lists everything. [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Legal
+
+[MIT](LICENSE). Not affiliated with or endorsed by Nintendo; Nintendo Switch is a trademark of Nintendo. This repository holds
+no games, keys or firmware. Custom firmware can damage a console or get it banned: use it at your own risk.

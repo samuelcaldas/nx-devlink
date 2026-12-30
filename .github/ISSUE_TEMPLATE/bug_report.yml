@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens, network addresses and console serial numbers from everything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Commands to reproduce it
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Commit, console firmware, Atmosphère version, PC system
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      render: text
