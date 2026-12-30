@@ -3,6 +3,7 @@
 Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sysmodule, launcher NRO, client library.
 
 - [README](README.md): read when you need the status and the quick start.
+- [Handover](docs/handoff-2026-12-30.md): read at the start: open tasks, sessions, shared resources, the owner's rules.
 - [docs/README.md](docs/README.md): read when looking for a spec, plan, decision or runbook.
 
 ## Commands
