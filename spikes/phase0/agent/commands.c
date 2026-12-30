@@ -132,6 +132,9 @@ static const command_handler HANDLERS[] = {
     [MESSAGE_ECHO] = run_echo,           [MESSAGE_STATUS] = run_status,       [MESSAGE_RING] = run_ring,
     [MESSAGE_RUN] = run_victim,          [MESSAGE_TERMINATE] = run_terminate, [MESSAGE_LAUNCH_PM] = run_launch_pm,
     [MESSAGE_INPUT] = run_input,         [MESSAGE_INPUT_OFF] = run_input_off, [MESSAGE_SCREENSHOT] = run_screenshot,
+    [MESSAGE_FILE_OPEN] = file_command_open,     [MESSAGE_FILE_BLOCK] = file_command_block,
+    [MESSAGE_FILE_COMMIT] = file_command_commit, [MESSAGE_FILE_READ] = file_command_read,
+    [MESSAGE_FILE_LIST] = file_command_list,
 };
 
 struct reply commands_run(u16 type, const u8 *payload, u32 length, u8 *output)

@@ -8,15 +8,23 @@ Usage:
     spike.py (--tcp HOST | --usb) launch-pm PROGRAM_ID [--storage N]
     spike.py (--tcp HOST | --usb) input STEP [STEP ...]      STEP = BUTTONS[:HOLD_MS[:WAIT_MS]], e.g. HOME A:100:2000 L+R
     spike.py (--tcp HOST | --usb) screenshot
+    spike.py (--tcp HOST | --usb) push LOCAL.nro /switch/PORT/NAME.nro
+    spike.py (--tcp HOST | --usb) pull /switch/PORT/NAME.log
+    spike.py (--tcp HOST | --usb) ls /switch/PORT
+
+The agent writes only .nro files of the registered ports (and its own kit), checks the SHA-256 on the card before the
+swap and keeps the old file as NAME.nro.nxdl-previous. It reads only logs, settings and Atmosphere reports
+(common/file_policy.c holds the lists).
 
 Environment:
     NXDL_TOKEN_FILE   token for --tcp (default: build/phase0-kit/switch/nx-devlink-spike/token.txt)
 
-Output: outputs/phase0_spike/<timestamp>-<command>.{json,txt,jpg}; the path is printed at the end. Exit 0, or 1 on error.
+Output: outputs/phase0_spike/<timestamp>-<command>.{json,txt,jpg} (pull: the file's own name); the path is printed at the end. Exit 0, or 1 on error.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import struct
@@ -34,6 +42,7 @@ MODES = {"return": 1, "exit-process": 2, "relaunch": 3, "crash": 4, "hang": 5}
 BUTTONS = {name: 1 << bit for bit, name in enumerate(
     "A B X Y LSTICK RSTICK L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN".split())} | {"HOME": 1 << 18, "CAPTURE": 1 << 19}
 ECHO_BYTES = 0x10000
+BLOCK_BYTES = 0x10000 - 8
 
 
 def parse_step(text: str) -> bytes:
@@ -57,6 +66,25 @@ def echo(client: link.Client, megabytes: int) -> dict:
             "megabytes_per_second_each_way": round(megabytes / seconds, 2)}
 
 
+def push(client: link.Client, source: Path, target: str) -> dict:
+    data = source.read_bytes()
+    start = time.monotonic()
+    client.call(link.FILE_OPEN, target.encode("ascii"))
+    for offset in range(0, len(data), BLOCK_BYTES):
+        client.call(link.FILE_BLOCK, struct.pack("<Q", offset) + data[offset:offset + BLOCK_BYTES])
+    digest = hashlib.sha256(data)
+    client.call(link.FILE_COMMIT, struct.pack("<Q", len(data)) + digest.digest())
+    return {"target": target, "bytes": len(data), "sha256": digest.hexdigest(),
+            "seconds": round(time.monotonic() - start, 3)}
+
+
+def pull(client: link.Client, path: str) -> bytes:
+    data = bytearray()
+    while block := client.call(link.FILE_READ, struct.pack("<Q", len(data)) + path.encode("ascii")):
+        data += block
+    return bytes(data)
+
+
 def run(client: link.Client, arguments: argparse.Namespace) -> tuple[str, bytes]:
     """Returns the output file suffix and its content."""
     command = arguments.command
@@ -64,6 +92,12 @@ def run(client: link.Client, arguments: argparse.Namespace) -> tuple[str, bytes]
         return "jpg", client.call(link.SCREENSHOT)
     if command in ("status", "ring"):
         return "txt", client.call({"status": link.STATUS, "ring": link.RING}[command])
+    if command == "ls":
+        return "txt", client.call(link.FILE_LIST, arguments.path.rstrip("/").encode("ascii"))
+    if command == "pull":
+        return Path(arguments.path).name, pull(client, arguments.path)
+    if command == "push":
+        return "json", json.dumps(push(client, arguments.source, arguments.target)).encode()
     if command == "echo":
         return "json", json.dumps(echo(client, arguments.megabytes)).encode()
     if command == "input":
@@ -91,6 +125,11 @@ def parse_arguments() -> argparse.Namespace:
     launch = commands.add_parser("launch-pm")
     launch.add_argument("program")
     launch.add_argument("--storage", type=int, default=5, help="NcmStorageId: 4 NAND user, 5 SD card")
+    upload = commands.add_parser("push")
+    upload.add_argument("source", type=Path)
+    upload.add_argument("target")
+    commands.add_parser("pull").add_argument("path")
+    commands.add_parser("ls").add_argument("path")
     commands.add_parser("input").add_argument("steps", nargs="+", type=parse_step)
     return parser.parse_args()
 
@@ -121,10 +160,10 @@ def main() -> int:
             suffix, content = run(client, arguments)
         finally:
             client.close()
-    except (link.LinkError, link.CommandError, OSError) as error:
+    except (link.LinkError, link.CommandError, link.FileError, UnicodeEncodeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    if suffix != "jpg":
+    if arguments.command not in ("screenshot", "pull"):
         print(content.decode(errors="replace"))
     print(save(arguments.command, suffix, content))
     return 0

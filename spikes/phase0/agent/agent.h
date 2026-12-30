@@ -30,6 +30,12 @@ enum message_type {
     MESSAGE_INPUT = 8,      /* in: u64 buttons, u32 hold ms, u32 wait ms */
     MESSAGE_INPUT_OFF = 9,
     MESSAGE_SCREENSHOT = 10, /* out: jpeg */
+    MESSAGE_FILE_OPEN = 11,   /* in: path to write */
+    MESSAGE_FILE_BLOCK = 12,  /* in: u64 offset, bytes */
+    MESSAGE_FILE_COMMIT = 13, /* in: u64 size, SHA-256 */
+    MESSAGE_FILE_READ = 14,   /* in: u64 offset, path; out: bytes, empty at the end */
+    MESSAGE_FILE_LIST = 15,   /* in: folder; out: text */
+    MESSAGE_FILE_ERROR = 0xFFFE, /* out: u32 file_status */
     MESSAGE_ERROR = 0xFFFF, /* out: u32 result */
 };
 
@@ -45,6 +51,12 @@ void session_serve(const struct transport *transport, u8 *request, u8 *output);
  * (REPLY_CAPACITY bytes), which belong to the caller, so it can be sent after the lock is released. */
 extern Mutex commands_lock;
 struct reply commands_run(u16 type, const u8 *payload, u32 length, u8 *output);
+/* file_commands.c: same contract as commands_run */
+struct reply file_command_open(const u8 *payload, u32 length, u8 *output);
+struct reply file_command_block(const u8 *payload, u32 length, u8 *output);
+struct reply file_command_commit(const u8 *payload, u32 length, u8 *output);
+struct reply file_command_read(const u8 *payload, u32 length, u8 *output);
+struct reply file_command_list(const u8 *payload, u32 length, u8 *output);
 /* ipc_server.c */
 Result ipc_server_start(void);
 const struct ring *ipc_server_ring(void);

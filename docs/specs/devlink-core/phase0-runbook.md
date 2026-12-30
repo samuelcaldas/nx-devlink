@@ -19,6 +19,16 @@ Answers S1 to S4 of the [plan](plan.md). First console run: 2026-12-30, see [Res
 Logs: `switch/nx-devlink-spike/logs/{agent,launcher,victim}.log`. `SPIKE` below is
 `python3 spikes/phase0/host/spike.py --tcp <console address>`.
 
+## Files and agent update (version phase0-2)
+- `spike.py --usb push build/game.nro /switch/aoe2/aoe2_game.nro`, `pull /switch/aoe2/logs/x.log`, `ls /switch/aoe2/logs`.
+- Writes: only `.nro` files in the folders of the registered ports, plus the kit's own three programs. The SHA-256 is
+  checked by reading the file back from the card; the old file stays as `<name>.nxdl-previous`. An interrupted upload
+  leaves at most a `<name>.nxdl-part`. No resume yet.
+- Reads: `.log .txt .ini .json .csv` in those folders, the kit's logs and Atmosphère's reports. Lists: `common/file_policy.c`.
+- Update of the agent: push the new `exefs.nsp` and `launcher.nro`, open the launcher and press ZL. It restarts the agent
+  with the same transport; if the new one is not running after 4 s, the previous file comes back
+  (the refused one stays as `exefs.nsp.nxdl-refused`). An agent that runs but does not answer is not detected.
+
 ## S1: memory
 1. Open the launcher the way games are opened today (R held on a title). Press ZR (mode `return`). The launcher returns.
 2. Do the same from the forwarder.
@@ -73,5 +83,7 @@ Stop the agent, then delete the two folders of step 2 and the forwarder.
 | S2 | c2 passed once | after `run crash`: `input A`, `A+R` on the title, `A+R` on the user screen; the title came back as pid 227 (before: 223) in sphaira. Not proven: 5 times in a row, the launcher itself reopening, cases a, b, d, c1, and after sleep |
 | S3 | Passed | after the crash the ring still ended with `line=50 of 50`; `RING_AFTER_END` in `agent.log` was not read |
 | S4 | USB only | echo 5.77 MB/s each way with the launcher open, 6.53 MB/s one minute into a The Sims 2 start; agent 1.9 MB; about 5.3 MB free in the system pool. TCP and both at once not run; effect on the game's speed not measured |
+
+phase0-2 (files, ZL restart): native tests pass, NOT installed on a console yet.
 
 Screenshots worked in the launcher, the HOME menu, sphaira and the game. The agent stayed up through the crash.

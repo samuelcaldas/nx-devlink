@@ -18,7 +18,11 @@ USB_VENDOR, USB_PRODUCT = 0x057E, 0x3000
 USB_PACKET_BYTES = 512
 
 HELLO, ECHO, STATUS, RING, RUN, TERMINATE, LAUNCH_PM, INPUT, INPUT_OFF, SCREENSHOT = range(1, 11)
+FILE_OPEN, FILE_BLOCK, FILE_COMMIT, FILE_READ, FILE_LIST = range(11, 16)
+FILE_ERROR = 0xFFFE
 ERROR = 0xFFFF
+FILE_PROBLEMS = {1: "path not allowed by the agent", 2: "SD card error (missing file or folder, or the file is open)",
+                 3: "size or SHA-256 differs; the old file is untouched", 4: "no open upload or block out of order"}
 
 
 class LinkError(Exception):
@@ -32,6 +36,13 @@ class CommandError(Exception):
         super().__init__(f"console result 0x{result:08x} "
                          f"(module {result & 0x1FF}, description {result >> 9 & 0x1FFF})")
         self.result = result
+
+
+class FileError(Exception):
+    """The agent refused or could not finish a file command."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(FILE_PROBLEMS.get(status, f"unknown file status {status}"))
 
 
 @dataclass(frozen=True)
@@ -126,6 +137,8 @@ class Client:
         reply = read_frame(self._stream)
         if reply.sequence != self._sequence:
             raise LinkError(f"reply {reply.sequence} to request {self._sequence}")
+        if reply.type == FILE_ERROR:
+            raise FileError(struct.unpack("<I", reply.payload)[0])
         if reply.type == ERROR:
             raise CommandError(struct.unpack("<I", reply.payload)[0])
         return reply.payload

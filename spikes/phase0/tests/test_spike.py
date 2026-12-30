@@ -3,6 +3,7 @@
 Usage: python3 -m unittest discover -s spikes/phase0/tests   (needs gcc; no console)
 """
 import argparse
+import hashlib
 import socket
 import struct
 import subprocess
@@ -40,6 +41,41 @@ class AgentSession(unittest.TestCase):
                             "-include", "stdarg.h", str(SPIKE / "tests/session_test.c"),
                             str(SPIKE / "agent/session.c"), str(SPIKE / "common/frame.c"), "-o", str(program)], check=True)
             self.assertEqual(subprocess.run([str(program)], capture_output=True).returncode, 0)
+
+
+class FileTransfer(unittest.TestCase):
+    def test_policy_and_transfer(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "files_test"
+            (Path(folder) / "card/switch/aoe2").mkdir(parents=True)
+            subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+                            "-DSTUB_SHA256", f'-DFILE_ROOT="{folder}/card"', f"-I{SPIKE / 'tests/stub'}",
+                            f"-I{SPIKE / 'common'}", f"-I{SPIKE / 'agent'}", str(SPIKE / "tests/files_test.c"),
+                            str(SPIKE / "agent/files.c"), str(SPIKE / "common/file_policy.c"), "-lcrypto",
+                            "-o", str(program)], check=True)
+            done = subprocess.run([str(program)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+
+class FakeCard:
+    """Keeps one uploaded file and serves it back in small blocks."""
+
+    def __init__(self):
+        self.content, self.path, self.commit = bytearray(), None, None
+
+    def answer(self, frame):
+        reply = struct.pack("<I", 0)
+        if frame.type == link.FILE_OPEN:
+            self.path = frame.payload.decode()
+        if frame.type == link.FILE_BLOCK:
+            assert struct.unpack_from("<Q", frame.payload)[0] == len(self.content)
+            self.content += frame.payload[8:]
+        if frame.type == link.FILE_COMMIT:
+            self.commit = frame.payload
+        if frame.type == link.FILE_READ:
+            offset = struct.unpack_from("<Q", frame.payload)[0]
+            reply = bytes(self.content[offset:offset + 50000])
+        return packed(link.Frame(frame.type, frame.sequence, reply))
 
 
 class FakeAgent(threading.Thread):
@@ -80,6 +116,24 @@ class ClientBehaviour(unittest.TestCase):
         client = self.client(lambda frame: packed(frame))
         self.assertEqual(spike.echo(client, 1)["megabytes_each_way"], 1)
         self.assertEqual(client.call(link.ECHO), b"")
+
+    def test_push_and_pull(self):
+        card = FakeCard()
+        client = self.client(card.answer)
+        data = bytes(range(256)) * 600
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "game.nro"
+            source.write_bytes(data)
+            report = spike.push(client, source, "/switch/aoe2/game.nro")
+        self.assertEqual((bytes(card.content), card.path), (data, "/switch/aoe2/game.nro"))
+        self.assertEqual(card.commit, struct.pack("<Q", len(data)) + hashlib.sha256(data).digest())
+        self.assertEqual(report["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(spike.pull(client, "/switch/aoe2/a.log"), data)
+
+    def test_refused_file_is_explained(self):
+        client = self.client(lambda f: packed(link.Frame(link.FILE_ERROR, f.sequence, struct.pack("<I", 1))))
+        with self.assertRaisesRegex(link.FileError, "not allowed"):
+            client.call(link.FILE_OPEN, b"/x")
 
     def test_console_result_becomes_command_error(self):
         client = self.client(lambda f: packed(link.Frame(link.ERROR, f.sequence, struct.pack("<I", 0x20F))))

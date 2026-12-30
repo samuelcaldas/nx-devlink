@@ -13,7 +13,7 @@ CFLAGS := -std=gnu11 -g -O2 -Wall -Wextra -Werror -ffunction-sections $(ARCH) -D
 LDFLAGS := -specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,--gc-sections -L$(LIBNX)/lib
 
 COMMON := common/ring.c common/spike_log.c
-agent_SOURCES := $(wildcard agent/*.c) common/frame.c $(COMMON)
+agent_SOURCES := $(wildcard agent/*.c) common/frame.c common/file_policy.c $(COMMON)
 launcher_SOURCES := launcher/main.c common/agent_client.c $(COMMON)
 victim_SOURCES := victim/main.c common/agent_client.c $(COMMON)
 HEADERS := $(wildcard common/*.h agent/*.h)
