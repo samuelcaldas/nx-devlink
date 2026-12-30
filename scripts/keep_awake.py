@@ -13,6 +13,7 @@ Output:  outputs/keep_awake/<timestamp>.log and stdout. Every press is logged; a
          busy         another program held the USB lock so long that the last press is too old
 Alerts:  each state change also goes to outputs/keep_awake/events.log, the one file every session watches
          (tail -n 1 -F), and to a desktop notification. console_turn.sh status shows its last line.
+         A write that fails never stops the presses; a failed alert is written again at the next try.
 Test:    .venv/bin/python scripts/check_keep_awake.py
 """
 from __future__ import annotations
@@ -69,22 +70,40 @@ def notify_desktop(text: str) -> None:
         print(f"no desktop notification: {error}", file=sys.stderr, flush=True)
 
 
-def alert(text: str, events: Path = EVENTS, notify=notify_desktop) -> None:
-    """Tells every session that watches the events file, and the person at this PC."""
-    with events.open("a", encoding="utf-8") as file:
-        file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}\n")
-    notify(text)
+def append_line(path: Path, line: str) -> bool:
+    """Returns False when the line could not be written: files must never stop the presses."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as file:
+            file.write(line + "\n")
+        return True
+    except OSError as error:
+        print(f"cannot write {path}: {error}", file=sys.stderr, flush=True)
+        return False
+
+
+def alert(text: str, events: Path = EVENTS) -> bool:
+    """Tells every session that watches the events file. Returns False when that failed."""
+    return append_line(events, f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}")
 
 
 class Keeper:
-    def __init__(self, press, ftp, log, alert, interval: float, retry: float, clock=time.monotonic) -> None:
+    def __init__(self, press, ftp, log, alert, interval: float, retry: float, clock=time.monotonic,
+                 notify=notify_desktop) -> None:
         self._press, self._ftp, self._log, self._alert, self._clock = press, ftp, log, alert, clock
         self._interval, self._retry = interval, retry
-        self._state, self._last_press = "", clock()
+        self._notify = notify
+        self._state, self._last_press, self._unsent = "", clock(), ""
 
     def tick(self) -> float:
         """Presses once and returns the seconds to wait before the next try."""
         state, detail = self._attempt()
+        wait = self._record(state, detail)
+        if self._unsent and self._alert(self._unsent):
+            self._unsent = ""
+        return min(wait, self._retry) if self._unsent else wait
+
+    def _record(self, state: str, detail: str) -> float:
         if state == "waiting":
             return self._retry
         if state == "awake":
@@ -94,7 +113,8 @@ class Keeper:
             self._state = state
             text = f"STATE {state} {detail}".rstrip()
             self._log(text)
-            self._alert(text)
+            self._unsent = text
+            self._notify(text)
         return self._interval if state == "awake" else self._retry
 
     def _attempt(self) -> tuple[str, str]:
@@ -115,15 +135,12 @@ class Keeper:
 
 
 def open_log():
-    folder = ROOT / "outputs/keep_awake"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{datetime.now():%Y-%m-%d_%H%M%S}.log"
+    path = EVENTS.parent / f"{datetime.now():%Y-%m-%d_%H%M%S}.log"
 
     def log(text: str) -> None:
         line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}"
         print(line, flush=True)
-        with path.open("a", encoding="utf-8") as file:
-            file.write(line + "\n")
+        append_line(path, line)
 
     return path, log
 
