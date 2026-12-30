@@ -37,7 +37,7 @@ Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
 | Sign | Likely cause |
 |---|---|
 | connection refused | sphaira is not on the screen, or FTP is off |
-| timeout | the console sleeps, is on another network or has a new address |
+| timeout | the console sleeps (about 10 minutes without a button press), is on another network or has a new address |
 | `previous file restored: False` | the NRO on the card is damaged: send it again before opening the game. The old one is in the output folder |
 
 ## FTP or the agent?
