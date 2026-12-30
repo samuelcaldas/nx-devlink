@@ -11,6 +11,8 @@ Output:  outputs/keep_awake/<timestamp>.log and stdout. Every press is logged; a
          ftp-only     no agent, but sphaira's FTP answers: NOT protected, somebody must start the agent
          away         nothing answers: asleep, off or unplugged
          busy         another program held the USB lock so long that the last press is too old
+Alerts:  each state change also goes to outputs/keep_awake/events.log, the one file every session watches
+         (tail -n 1 -F), and to a desktop notification. console_turn.sh status shows its last line.
 Test:    .venv/bin/python scripts/check_keep_awake.py
 """
 from __future__ import annotations
@@ -18,6 +20,7 @@ from __future__ import annotations
 import argparse
 import os
 import socket
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -29,6 +32,7 @@ sys.path.insert(0, str(ROOT / "spikes/phase0/host"))
 import spike  # noqa: E402
 import spike_link as link  # noqa: E402
 
+EVENTS = ROOT / "outputs/keep_awake/events.log"
 BUSY_LIMIT_SECONDS = 360
 FORBIDDEN_BUTTONS = {"HOME", "CAPTURE"}
 
@@ -58,9 +62,23 @@ def press_over_usb(step: bytes) -> None:
         client.close()
 
 
+def notify_desktop(text: str) -> None:
+    try:
+        subprocess.run(["notify-send", "Switch test console", text], timeout=5, check=False, capture_output=True)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"no desktop notification: {error}", file=sys.stderr, flush=True)
+
+
+def alert(text: str, events: Path = EVENTS, notify=notify_desktop) -> None:
+    """Tells every session that watches the events file, and the person at this PC."""
+    with events.open("a", encoding="utf-8") as file:
+        file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}\n")
+    notify(text)
+
+
 class Keeper:
-    def __init__(self, press, ftp, log, interval: float, retry: float, clock=time.monotonic) -> None:
-        self._press, self._ftp, self._log, self._clock = press, ftp, log, clock
+    def __init__(self, press, ftp, log, alert, interval: float, retry: float, clock=time.monotonic) -> None:
+        self._press, self._ftp, self._log, self._alert, self._clock = press, ftp, log, alert, clock
         self._interval, self._retry = interval, retry
         self._state, self._last_press = "", clock()
 
@@ -74,7 +92,9 @@ class Keeper:
             self._log("press ok")
         if state != self._state:
             self._state = state
-            self._log(f"STATE {state} {detail}".rstrip())
+            text = f"STATE {state} {detail}".rstrip()
+            self._log(text)
+            self._alert(text)
         return self._interval if state == "awake" else self._retry
 
     def _attempt(self) -> tuple[str, str]:
@@ -125,7 +145,8 @@ def main() -> int:
     path, log = open_log()
     log(f"START button={arguments.button} interval={arguments.interval:g}s log={path}")
     try:
-        Keeper(lambda: press_over_usb(step), ftp_answers, log, arguments.interval, arguments.retry).run_forever()
+        Keeper(lambda: press_over_usb(step), ftp_answers, log, alert,
+               arguments.interval, arguments.retry).run_forever()
     except KeyboardInterrupt:
         log("STOP")
     return 0

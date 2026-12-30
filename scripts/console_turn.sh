@@ -5,6 +5,7 @@
 # Usage:   console_turn.sh status | start NAME | done NAME "RESULT" | add NAME
 #          start fails (exit 1) unless NAME is first in the queue and not testing yet; done fails unless NAME is testing,
 #          and hands the turn to the next name; add puts NAME at the end, once.
+#          status also shows the last console state of the keep-awake service, or warns when it is not running.
 # Env:     CONSOLE_TURN_DIR  state folder (default: outputs/console_turn of this repo)
 # Output:  queue.txt (names in order; "*" before the first one = testing now), history.log
 #          queue.txt is the only state and is replaced in one rename, so an interrupted command never loses a turn.
@@ -33,6 +34,9 @@ replace_queue() {
 show_status() {
     echo "queue (* = testing now): $(paste -sd' ' "$state/queue.txt")"
     tail -n 5 "$state/history.log"
+    local events="$root/outputs/keep_awake/events.log"
+    [[ ! -s "$events" ]] || echo "console: $(tail -n 1 "$events")"
+    systemctl --user --quiet is-active nxdl-keep-awake 2>/dev/null || echo "WARNING: the keep-awake service is not running"
 }
 
 start_turn() {

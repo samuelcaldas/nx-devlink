@@ -23,6 +23,12 @@ systemctl --user stop nxdl-keep-awake
 The service is transient: **start it again after the PC restarts.** Logs: `outputs/keep_awake/`.
 `ftp-only` means that the console is awake but not protected: start the agent.
 
+**Alerts.** Every state change goes to `outputs/keep_awake/events.log` and to a desktop notification. A session that uses or waits
+for the console watches that file with its Monitor tool and arms it again when it expires:
+`tail -n 1 -F ~/source/repos/nx-devlink/outputs/keep_awake/events.log`. Any state but `awake` means: stop and do not trust
+the running measurement. A silent agent is noticed at the next press, so up to 4 minutes late. `scripts/console_turn.sh status`
+shows the last state and warns when the service is not running.
+
 All USB users share one lock (`$XDG_RUNTIME_DIR/nxdl-usb.lock`, in `spike_link.py`), so a press never runs over another
 session's command; a `spike.py --usb` call waits up to 60 s for its turn.
 

@@ -6,6 +6,7 @@ Usage: .venv/bin/python scripts/check_keep_awake.py    Output: PASS on stdout, o
 import argparse
 import os
 import tempfile
+from pathlib import Path
 
 import keep_awake as K
 from keep_awake import link
@@ -15,8 +16,8 @@ class Console:
     """Raises the planned error of each press, or accepts it when the plan says None."""
 
     def __init__(self):
-        self.error, self.ftp, self.now, self.lines = None, False, 0.0, []
-        self.keeper = K.Keeper(self.press, lambda: self.ftp, self.lines.append, 240, 15, lambda: self.now)
+        self.error, self.ftp, self.now, self.lines, self.alerts = None, False, 0.0, [], []
+        self.keeper = K.Keeper(self.press, lambda: self.ftp, self.lines.append, self.alerts.append, 240, 15, lambda: self.now)
 
     def press(self):
         if self.error:
@@ -25,7 +26,9 @@ class Console:
     def tick(self, error=None, ftp=False, after=0.0):
         self.error, self.ftp, self.now = error, ftp, self.now + after
         self.lines.clear()
+        self.alerts.clear()
         wait = self.keeper.tick()
+        assert self.alerts == [line for line in self.lines if line.startswith("STATE")], "each change is an alert"
         return wait, [line.split()[1] for line in self.lines if line.startswith("STATE")]
 
 
@@ -80,6 +83,14 @@ def check_lock():
         link.UsbLock(0).release()
 
 
+def check_alert():
+    with tempfile.TemporaryDirectory() as folder:
+        events, shown = Path(folder) / "events.log", []
+        K.alert("STATE away", events, shown.append)
+        K.alert("STATE awake", events, shown.append)
+        assert [line.split(" ", 2)[2] for line in events.read_text().splitlines()] == shown == ["STATE away", "STATE awake"]
+
+
 def check_buttons():
     assert K.button_name("lstick") == "LSTICK"
     for bad in ("HOME", "capture", "TURBO"):
@@ -94,5 +105,6 @@ if __name__ == "__main__":
     check_states()
     check_press_recovers_a_stale_pad()
     check_lock()
+    check_alert()
     check_buttons()
     print("PASS")
