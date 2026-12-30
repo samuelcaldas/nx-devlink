@@ -98,6 +98,8 @@ One `input` step can hold and then wait for at most 10000 ms each; the agent ref
 
 Files can also travel over [sphaira's FTP](../../sphaira-ftp.md) while sphaira is on the screen.
 
-phase0-3 (files, ZL restart, sticks): native tests pass, NOT installed on a console yet.
+phase0-3 was installed over MTP on 2026-12-30. Seen on the console: USB, screenshots, the left stick moving sphaira's selection,
+`ls` of a port's folder, and one `status` over TCP while USB was in use (started with Y, both). Not tried yet: `push`, `pull`, ZL restart, right
+stick, the stick inside a game.
 
 Screenshots worked in the launcher, the HOME menu, sphaira and the game. The agent stayed up through the crash.

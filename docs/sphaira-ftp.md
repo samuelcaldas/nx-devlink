@@ -42,7 +42,7 @@ Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
 
 ## FTP or the agent?
 FTP needs sphaira on the screen. The [agent's own copy commands](specs/devlink-core/phase0-runbook.md#files-and-agent-update-since-phase0-2)
-go over USB and should also work with a game open, but no version with them (phase0-2 or later) is installed on a console yet.
+go over USB and should also work with a game open, but only the listing has been tried on the console (phase0-3).
 
 ## What was tested
 2026-12-30, on the owner's console, by two sessions with their own FTP commands: listing, reading logs, and writing one
