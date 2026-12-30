@@ -13,7 +13,8 @@ Output:  outputs/keep_awake/<timestamp>.log and stdout. Every press is logged; a
          busy         another program held the USB lock so long that the last press is too old
 Alerts:  each state change also goes to outputs/keep_awake/events.log, the one file every session watches
          (tail -n 1 -F), and to a desktop notification. console_turn.sh status shows its last line.
-         A write that fails never stops the presses; a failed alert is written again at the next try.
+         A write that fails never stops the presses; failed alerts wait in order, with their own time,
+         and are written again every --retry seconds without extra presses.
 Test:    .venv/bin/python scripts/check_keep_awake.py
 """
 from __future__ import annotations
@@ -82,9 +83,13 @@ def append_line(path: Path, line: str) -> bool:
         return False
 
 
-def alert(text: str, events: Path = EVENTS) -> bool:
+def stamped(text: str) -> str:
+    return f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}"
+
+
+def alert(line: str, events: Path = EVENTS) -> bool:
     """Tells every session that watches the events file. Returns False when that failed."""
-    return append_line(events, f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}")
+    return append_line(events, line)
 
 
 class Keeper:
@@ -93,15 +98,21 @@ class Keeper:
         self._press, self._ftp, self._log, self._alert, self._clock = press, ftp, log, alert, clock
         self._interval, self._retry = interval, retry
         self._notify = notify
-        self._state, self._last_press, self._unsent = "", clock(), ""
+        self._state, self._last_press, self._next_try = "", clock(), clock()
+        self._unsent: list[str] = []
 
     def tick(self) -> float:
-        """Presses once and returns the seconds to wait before the next try."""
-        state, detail = self._attempt()
-        wait = self._record(state, detail)
-        if self._unsent and self._alert(self._unsent):
-            self._unsent = ""
-        return min(wait, self._retry) if self._unsent else wait
+        """Presses if it is time, sends waiting alerts and returns the seconds until there is work again."""
+        if self._clock() >= self._next_try:
+            wait = self._record(*self._attempt())
+            self._next_try = self._clock() + wait
+        self._send_alerts()
+        until_press = max(0.0, self._next_try - self._clock())
+        return min(until_press, self._retry) if self._unsent else until_press
+
+    def _send_alerts(self) -> None:
+        while self._unsent and self._alert(self._unsent[0]):
+            self._unsent.pop(0)
 
     def _record(self, state: str, detail: str) -> float:
         if state == "waiting":
@@ -113,7 +124,7 @@ class Keeper:
             self._state = state
             text = f"STATE {state} {detail}".rstrip()
             self._log(text)
-            self._unsent = text
+            self._unsent.append(stamped(text))
             self._notify(text)
         return self._interval if state == "awake" else self._retry
 
@@ -138,7 +149,7 @@ def open_log():
     path = EVENTS.parent / f"{datetime.now():%Y-%m-%d_%H%M%S}.log"
 
     def log(text: str) -> None:
-        line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}"
+        line = stamped(text)
         print(line, flush=True)
         append_line(path, line)
 

@@ -13,30 +13,31 @@ from keep_awake import link
 
 
 class Console:
-    """Raises the planned error of each press, or accepts it when the plan says None."""
+    """A console, a clock and a disk that the test controls."""
 
     def __init__(self):
-        self.error, self.ftp, self.now, self.lines, self.alerts = None, False, 0.0, [], []
-        self.disk_ok, self.shown = True, []
-        self.keeper = K.Keeper(self.press, lambda: self.ftp, self.lines.append, self.alert, 240, 15, lambda: self.now,
-                               self.shown.append)
-
-    def alert(self, text):
-        if self.disk_ok:
-            self.alerts.append(text)
-        return self.disk_ok
+        self.error, self.ftp, self.now, self.wait, self.presses = None, False, 0.0, 0.0, 0
+        self.disk_ok, self.lines, self.alerts, self.shown = True, [], [], []
+        self.keeper = K.Keeper(self.press, lambda: self.ftp, self.lines.append, self.alert, 240, 15,
+                               lambda: self.now, self.shown.append)
 
     def press(self):
+        self.presses += 1
         if self.error:
             raise self.error
 
-    def tick(self, error=None, ftp=False, after=0.0):
-        self.error, self.ftp, self.now = error, ftp, self.now + after
-        self.lines.clear()
+    def alert(self, line):
+        if self.disk_ok:
+            self.alerts.append(line.split()[3])
+        return self.disk_ok
+
+    def tick(self, error=None, ftp=False, after=None):
+        """Lets time pass (default: what the keeper asked for); returns the next wait and the new alerts."""
+        self.error, self.ftp = error, ftp
+        self.now += self.wait if after is None else after
         self.alerts.clear()
-        wait = self.keeper.tick()
-        assert self.alerts == [line for line in self.lines if line.startswith("STATE")], "each change is an alert"
-        return wait, [line.split()[1] for line in self.lines if line.startswith("STATE")]
+        self.wait = self.keeper.tick()
+        return self.wait, list(self.alerts)
 
 
 def check_states():
@@ -94,19 +95,24 @@ def check_alert():
     with tempfile.TemporaryDirectory() as folder:
         events = Path(folder) / "new/events.log"
         assert K.alert("STATE away", events) and K.alert("STATE awake", events)
-        assert [line.split(" ", 2)[2] for line in events.read_text().splitlines()] == ["STATE away", "STATE awake"]
+        assert events.read_text().splitlines() == ["STATE away", "STATE awake"]
         assert not K.alert("STATE away", Path(folder)), "a failed write is reported, not raised"
 
 
-def check_failed_alert_is_sent_later():
+def check_failed_alerts_wait_in_order():
     console = Console()
     console.disk_ok = False
-    console.error = None
-    assert console.keeper.tick() == 15 and console.alerts == [], "the press goes on without the file"
-    assert console.keeper.tick() == 15 and console.shown == ["STATE awake"], "one desktop notification"
+    assert console.tick() == (15, []) and console.presses == 1
+    for _ in range(15):
+        assert console.tick() == (15, [])
+    assert console.presses == 1, "a write retry must not press"
+    assert console.tick(link.LinkError("gone")) == (15, []) and console.presses == 2, "pressed at 240 s"
+    assert console.tick() == (15, []) and console.presses == 3
+    assert console.shown == ["STATE awake", "STATE away gone", "STATE awake"], "one desktop notification each"
     console.disk_ok = True
-    assert console.keeper.tick() == 240 and console.alerts == ["STATE awake"]
-    assert console.keeper.tick() == 240 and console.alerts == ["STATE awake"], "sent once"
+    assert console.tick() == (225, ["awake", "away", "awake"]), "nothing lost, and the press time is kept"
+    assert console.presses == 3
+    assert console.tick() == (240, []) and console.presses == 4
 
 
 def check_buttons():
@@ -124,6 +130,6 @@ if __name__ == "__main__":
     check_press_recovers_a_stale_pad()
     check_lock()
     check_alert()
-    check_failed_alert_is_sent_later()
+    check_failed_alerts_wait_in_order()
     check_buttons()
     print("PASS")
