@@ -23,8 +23,12 @@ record() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" | tee -a "$state
 fail() { echo "console_turn: $1" >&2; exit 1; }
 
 
-# Replaces the queue with stdin in one step.
-replace_queue() { cat >"$state/queue.new"; mv -f "$state/queue.new" "$state/queue.txt"; }
+# Replaces the queue with the given text in one step, only after the whole text is on disk.
+replace_queue() {
+    printf '%s' "${1:+$1$'\n'}" >"$state/queue.new" || fail "cannot write the queue"
+    [[ "$(<"$state/queue.new")" == "$1" ]] || fail "the new queue was not written completely"
+    mv -f "$state/queue.new" "$state/queue.txt" || fail "cannot replace the queue"
+}
 
 show_status() {
     echo "queue (* = testing now): $(paste -sd' ' "$state/queue.txt")"
@@ -34,13 +38,17 @@ show_status() {
 start_turn() {
     [[ "$(first)" != "*$1" ]] || fail "'$1' already started its turn"
     [[ "$(first)" == "$1" ]] || fail "not the turn of '$1' (next: $(first))"
-    { echo "*$1"; tail -n +2 "$state/queue.txt"; } | replace_queue
+    local rest
+    rest="$(tail -n +2 "$state/queue.txt")" || fail "cannot read the queue"
+    replace_queue "*$1${rest:+$'\n'$rest}"
     record "START $1"
 }
 
 finish_turn() {
     [[ "$(first)" == "*$1" ]] || fail "'$1' does not hold the console (first: $(first))"
-    tail -n +2 "$state/queue.txt" | replace_queue
+    local rest
+    rest="$(tail -n +2 "$state/queue.txt")" || fail "cannot read the queue"
+    replace_queue "$rest"
     record "DONE $1: $2"
     echo "next: $(first)"
 }

@@ -11,20 +11,32 @@ refuse() { if "$turn" "$@" >/dev/null 2>&1; then echo "FAIL: accepted: $*"; exit
 expect() { [[ "$(paste -sd' ' "$CONSOLE_TURN_DIR/queue.txt")" == "$1" ]] || { echo "FAIL: queue is not '$1'"; exit 1; }; }
 printf 'fish\naoe\nsims2\n' >"$CONSOLE_TURN_DIR/queue.txt"
 refuse start aoe
-refuse done fish early
+refuse "done" fish early
 accept start fish
 refuse start fish
 refuse start aoe
-refuse done aoe wrong
+refuse "done" aoe wrong
 expect "*fish aoe sims2"
-accept done fish ok
-refuse done fish retry
+accept "done" fish ok
+refuse "done" fish retry
 expect "aoe sims2"
 echo "half written" >"$CONSOLE_TURN_DIR/queue.new"   # an interrupted replace
 accept start aoe
-accept done aoe ok
+accept "done" aoe ok
 accept start sims2
-accept done sims2 ok
+accept "done" sims2 ok
 refuse start fish
 expect ""
+
+# A producer that prints part of the queue and fails must leave the queue as it was.
+fake="$CONSOLE_TURN_DIR/bin"
+mkdir "$fake"
+printf '#!/bin/sh\necho aoe\nexit 1\n' >"$fake/tail"
+chmod +x "$fake/tail"
+printf 'fish\naoe\nsims2\n' >"$CONSOLE_TURN_DIR/queue.txt"
+PATH="$fake:$PATH" refuse start fish
+expect "fish aoe sims2"
+accept start fish
+PATH="$fake:$PATH" refuse "done" fish ok
+expect "*fish aoe sims2"
 echo PASS
