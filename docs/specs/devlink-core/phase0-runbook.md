@@ -86,8 +86,9 @@ Stop the agent, then delete the two folders of step 2 and the forwarder.
 
 **Auto-sleep ends a remote session.** On 2026-12-30 the console slept about 10 minutes after the last button press, with a
 game open. USB, network and FTP all went away and a person has to wake it. During a remote session run the
-[keeper](../../keep-awake.md) and turn auto-sleep off in the console's settings. Whether the agent's USB returns after
-waking is not known yet. A later agent should hold auto-sleep off while a session is open.
+[keeper](../../keep-awake.md) and turn auto-sleep off in the console's settings. The agent survived
+2.5 hours of sleep: after a person woke the console and connected it again, USB answered and the ring position was unchanged
+(1391), so the agent had not restarted. Seen once; whether the cable must be connected again is not known. A later agent should hold auto-sleep off while a session is open.
 
 One `input` step can hold a button for at most 10000 ms; 20000 was refused (0x1759).
 
