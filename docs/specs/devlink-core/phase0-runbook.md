@@ -1,6 +1,6 @@
 # Phase 0 runbook
 
-Answers S1 to S4 of the [plan](plan.md). The kit has never run on a console: expect surprises.
+Answers S1 to S4 of the [plan](plan.md). First console run: 2026-12-30, see [Results](#results).
 
 ## Safety
 - The agent does not start with the console. If something goes wrong, restart the console: nothing of the kit runs.
@@ -65,4 +65,13 @@ another pid and the same program, and `launcher.log` has a new `START` after tha
 Stop the agent, then delete the two folders of step 2 and the forwarder.
 
 ## Results
-2026-12-30: kit installed over MTP, every file compared. S1 to S4 not run yet.
+2026-12-30: kit installed over MTP, every file compared. First run the same day, over USB, firmware 20.5.0:
+
+| Spike | Result | Evidence and what is missing |
+|---|---|---|
+| S1 | Not concluded | victim `return` ended and the same process stayed alive; the memory totals in `launcher.log` were not read, and no forwarder was made |
+| S2 | c2 passed once | after `run crash`: `input A`, `A+R` on the title, `A+R` on the user screen; the title came back as pid 227 (before: 223) in sphaira. Not proven: 5 times in a row, the launcher itself reopening, cases a, b, d, c1, and after sleep |
+| S3 | Passed | after the crash the ring still ended with `line=50 of 50`; `RING_AFTER_END` in `agent.log` was not read |
+| S4 | USB only | echo 5.77 MB/s each way with the launcher open, 6.53 MB/s one minute into a The Sims 2 start; agent 1.9 MB; about 5.3 MB free in the system pool. TCP and both at once not run; effect on the game's speed not measured |
+
+Screenshots worked in the launcher, the HOME menu, sphaira and the game. The agent stayed up through the crash.
