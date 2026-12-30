@@ -23,8 +23,14 @@ Logs: `switch/nx-devlink-spike/logs/{agent,launcher,victim}.log`. `SPIKE` below 
 `spike.py --usb input 'LS(0.5,-0.3):400:200' 'A+RS(0,1)'`: x to the right, y up, from -1 to 1. Everything is released after the hold
 time. An older agent refuses such a step with 0x1759; steps with buttons only work with every version.
 
-**Input fails with 0x1c24ca** (seen 2026-12-30, two minutes after starting a game; cause not known): the virtual controller went
-stale. `spike.py` and the keeper detach it, wait a second, attach it again and repeat the step once. By hand: `spike.py --usb input-off`.
+**Input fails with 0x1c24ca** (seen twice on 2026-12-30): the game accepts one controller and ours was player 2, so the system dropped
+it. An agent that is stopped while its virtual controller is attached leaves that controller behind as player 1. A game that accepts
+several controllers was not affected. `spike.py` attaches the controller again once, which does not help while such a game runs. To repair:
+end the game (`spike.py --usb terminate`), then on the HOME menu open Controllers, "Change Grip/Order", send `L+R`, then `A`. Only our
+controller is left, with one light. The icon at the bottom left of the HOME menu shows the player number.
+
+**Before stopping the agent** (`-`, ZL or an update) run `spike.py --usb input-off`, so that no controller is left behind. Not proved yet.
+The agent should do this by itself in the next version.
 
 ## Files and agent update (since phase0-2)
 - `spike.py --usb push build/game.nro /switch/aoe2/aoe2_game.nro`, `pull /switch/aoe2/logs/x.log`, `ls /switch/aoe2/logs`.
