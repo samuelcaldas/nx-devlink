@@ -9,7 +9,8 @@ Answers S1 to S4 of the [plan](plan.md). The kit has never run on a console: exp
 
 ## Install (once, about four files)
 1. `python3 scripts/spikes/build_phase0.py`
-2. Copy the content of `build/phase0-kit/` to the root of the SD card. It adds only
+2. Show the SD card over MTP and run `scripts/spikes/install_phase0.sh "mtp://<device>/SD Card"` (it compares every file),
+   or copy the content of `build/phase0-kit/` to the root of the card by hand. It adds only
    `atmosphere/contents/00FF00004E58444C/` and `switch/nx-devlink-spike/`.
 3. For USB on Linux: `pip install -r spikes/phase0/host/requirements.txt`; as root, copy
    `spikes/phase0/host/70-nx-devlink.rules` to `/etc/udev/rules.d/` and run `udevadm control --reload`.
@@ -64,4 +65,4 @@ another pid and the same program, and `launcher.log` has a new `START` after tha
 Stop the agent, then delete the two folders of step 2 and the forwarder.
 
 ## Results
-Not run yet.
+2026-12-30: kit installed over MTP, every file compared. S1 to S4 not run yet.

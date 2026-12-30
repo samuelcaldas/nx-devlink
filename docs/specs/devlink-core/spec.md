@@ -1,6 +1,6 @@
 # devlink-core
 
-**Status:** approved 2026-12-30. [Plan](plan.md) · [Phase 0 runbook](phase0-runbook.md) · [Decisions](../../adr/README.md)
+**Status:** approved by the owner 2026-12-30. [Plan](plan.md) · [Phase 0 runbook](phase0-runbook.md) · [Decisions](../../adr/README.md)
 
 ## Why
 Today every test on a console needs a person: close the game, enable MTP, copy logs and build, go to HOME, open the

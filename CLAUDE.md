@@ -8,6 +8,8 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 ## Commands
 - Test, build and stage the phase 0 kit (never touches a console): `python3 scripts/spikes/build_phase0.py`
   (`build/phase0-kit/`, log and hashes in `outputs/build_phase0/`).
+- Copy the kit to a console over MTP (owner OK needed): `scripts/spikes/install_phase0.sh "mtp://<device>/SD Card"`
+  (log in `outputs/install_phase0/`).
 - Tests only: `python3 -m unittest discover -s spikes/phase0/tests`
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
