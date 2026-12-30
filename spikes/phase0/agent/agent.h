@@ -1,0 +1,59 @@
+/* Internal interfaces of the spike agent (sysmodule). */
+#ifndef NXDL_AGENT_H
+#define NXDL_AGENT_H
+
+#include <stdbool.h>
+#include <switch.h>
+
+#include "frame.h"
+
+#define REQUEST_CAPACITY 0x10000u
+#define TOKEN_CAPACITY 65u
+
+/* A byte stream to the PC. Both functions return true only when all `size` bytes were moved. */
+struct transport {
+    const char *name;
+    bool needs_token;
+    bool (*read_all)(void *buffer, size_t size);
+    bool (*write_all)(const void *buffer, size_t size);
+};
+
+enum message_type {
+    MESSAGE_HELLO = 1,      /* in: token */
+    MESSAGE_ECHO = 2,
+    MESSAGE_STATUS = 3,     /* out: text */
+    MESSAGE_RING = 4,       /* out: newest ring bytes */
+    MESSAGE_RUN = 5,        /* in: u32 victim mode for the launcher to take */
+    MESSAGE_TERMINATE = 6,  /* ends the running application */
+    MESSAGE_LAUNCH_PM = 7,  /* in: u64 program id, u8 storage id */
+    MESSAGE_INPUT = 8,      /* in: u64 buttons, u32 hold ms, u32 wait ms */
+    MESSAGE_INPUT_OFF = 9,
+    MESSAGE_SCREENSHOT = 10, /* out: jpeg */
+    MESSAGE_ERROR = 0xFFFF, /* out: u32 result */
+};
+
+struct reply {
+    u16 type;
+    const void *data;
+    u32 length;
+};
+
+/* session.c: serves one connected PC until the stream ends. */
+void session_serve(const struct transport *transport, u8 *request);
+/* commands.c: runs one command. The reply data stays valid until the next call; callers hold commands_lock. */
+extern Mutex commands_lock;
+struct reply commands_run(u16 type, const u8 *payload, u32 length);
+/* ipc_server.c */
+Result ipc_server_start(void);
+const struct ring *ipc_server_ring(void);
+void ipc_server_queue_request(u32 mode);
+/* virtual_pad.c */
+Result virtual_pad_press(u64 buttons, u32 hold_ms, u32 wait_ms);
+void virtual_pad_detach(void);
+/* transports */
+Result tcp_transport_start(void);
+Result usb_transport_start(void);
+/* watch.c: logs each application start and end; never returns. */
+void watch_applications(void) __attribute__((noreturn));
+
+#endif

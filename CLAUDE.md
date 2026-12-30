@@ -1,1 +1,29 @@
-# Boilerplate
+# nx-devlink
+
+Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sysmodule, launcher NRO, client library.
+
+- [README](README.md): read when you need the status and the quick start.
+- [docs/README.md](docs/README.md): read when looking for a spec, plan, decision or runbook.
+
+## Commands
+- Test, build and stage the phase 0 kit (never touches a console): `python3 scripts/spikes/build_phase0.py`
+  (`build/phase0-kit/`, log and hashes in `outputs/build_phase0/`).
+- Tests only: `python3 -m unittest discover -s spikes/phase0/tests`
+- Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
+
+## Environment
+- `NXDL_DOCKER_CONTEXT` (default `docker-dev`), `NXDL_TOKEN_FILE` (token for TCP).
+
+## Rules
+- No game names, paths or markers in the core. They belong to the `nxdev.toml` of each port.
+- Never publish, or copy anything to a console, without the owner's OK.
+- Never commit tokens, keys, firmware, `.nro`, console serial numbers or LAN addresses.
+- New code is MIT and uses libnx only (ISC) on the console. Check the license before copying from sphaira,
+  sys-botbase, libstratosphere or others: several are GPL.
+- `spikes/` is throwaway. Phase 1 code goes to `protocol/`, `agent/`, `launcher/`, `client/` and `host/`.
+
+## Gotchas
+- `smGetService` waits for ever for a name that nobody registered: look for the agent's process first.
+- A sysmodule must call `hosversionSet` in `__appInit`; libnx picks `hiddbg` and `usbDs` calls by that version.
+- Do not take `pmshellGetProcessEventHandle`: it belongs to the system. Poll `pmdmntGetApplicationProcessId`.
+- No `boot2.flag` until the agent has proved stable: a bad boot module can stop the console from starting.

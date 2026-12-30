@@ -1,1 +1,22 @@
-# Boilerplate
+# nx-devlink
+
+Send a build to a Nintendo Switch, start it with full memory, follow its log live and collect its crashes, from the PC
+and without touching the console. Made for homebrew ports of any kind; no game code lives here.
+
+**Status: phase 0.** Only an experimental kit exists. It answers four questions that decide the design
+([spec](docs/specs/devlink-core/spec.md)). It has never run on a console. There is no `nxdev` command yet.
+
+## Try the experimental kit
+
+Needs Python 3.12+, `gcc` and Docker; for USB also `pip install -r spikes/phase0/host/requirements.txt`.
+
+```sh
+python3 scripts/spikes/build_phase0.py   # tests, build, SD card folder in build/phase0-kit
+```
+
+Then follow the [console runbook](docs/specs/devlink-core/phase0-runbook.md). It needs a console with Atmosphère or a
+fork of it. Use it only on a network you trust: the token crosses the network in clear text.
+
+## Documentation
+
+[docs/README.md](docs/README.md) lists everything. License: [MIT](LICENSE).

@@ -1,0 +1,107 @@
+"""PC-side tests of the spike: shared C/Python vector, stream errors and the command line steps.
+
+Usage: python3 -m unittest discover -s spikes/phase0/tests   (needs gcc; no console)
+"""
+import argparse
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+SPIKE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SPIKE / "host"))
+
+import spike  # noqa: E402
+import spike_link as link  # noqa: E402
+
+
+class CommonCode(unittest.TestCase):
+    def test_native_tests_and_shared_vector(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "common_test"
+            subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+                            f"-I{SPIKE / 'common'}", str(SPIKE / "tests/common_test.c"),
+                            str(SPIKE / "common/frame.c"), str(SPIKE / "common/ring.c"), "-o", str(program)], check=True)
+            subprocess.run([str(program)], check=True, capture_output=True)
+            vector = subprocess.run([str(program), "vector"], check=True, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(link.Frame(0x1234, 0xA1B2C3D4, b"hello", channel=3).header().hex(), vector)
+
+
+class FakeAgent(threading.Thread):
+    """Answers one connection with `answer(frame) -> bytes`."""
+
+    def __init__(self, answer):
+        super().__init__(daemon=True)
+        self._answer = answer
+        self._listener = socket.create_server(("127.0.0.1", 0))
+        self.port = self._listener.getsockname()[1]
+        self.start()
+
+    def run(self):
+        connection, _ = self._listener.accept()
+        stream = link.TcpStream.__new__(link.TcpStream)
+        stream._socket = connection
+        try:
+            while True:
+                connection.sendall(self._answer(link.read_frame(stream)))
+        except (link.LinkError, OSError):
+            pass
+        finally:
+            connection.close()
+            self._listener.close()
+
+
+def packed(frame: link.Frame) -> bytes:
+    return frame.header() + frame.payload
+
+
+class ClientBehaviour(unittest.TestCase):
+    def client(self, answer) -> link.Client:
+        client = link.Client(link.TcpStream("127.0.0.1", FakeAgent(answer).port, timeout=5))
+        self.addCleanup(client.close)
+        return client
+
+    def test_echo(self):
+        client = self.client(lambda frame: packed(frame))
+        self.assertEqual(spike.echo(client, 1)["megabytes_each_way"], 1)
+        self.assertEqual(client.call(link.ECHO), b"")
+
+    def test_console_result_becomes_command_error(self):
+        client = self.client(lambda f: packed(link.Frame(link.ERROR, f.sequence, struct.pack("<I", 0x20F))))
+        with self.assertRaises(link.CommandError) as caught:
+            client.call(link.TERMINATE)
+        self.assertEqual(caught.exception.result, 0x20F)
+
+    def test_corrupt_payload_is_rejected(self):
+        client = self.client(lambda f: link.Frame(f.type, f.sequence, b"good").header() + b"evil")
+        with self.assertRaises(link.LinkError):
+            client.call(link.STATUS)
+
+    def test_wrong_sequence_is_rejected(self):
+        client = self.client(lambda f: packed(link.Frame(f.type, f.sequence + 1, b"")))
+        with self.assertRaises(link.LinkError):
+            client.call(link.STATUS)
+
+    def test_closed_connection(self):
+        client = self.client(lambda f: b"NXDL")
+        client.close()
+        with self.assertRaises(OSError):
+            client.call(link.STATUS)
+
+
+class InputSteps(unittest.TestCase):
+    def test_steps(self):
+        self.assertEqual(struct.unpack("<QII", spike.parse_step("home")), (1 << 18, 100, 500))
+        self.assertEqual(struct.unpack("<QII", spike.parse_step("L+R:50:2000")), (0xC0, 50, 2000))
+
+    def test_unknown_button(self):
+        with self.assertRaises(argparse.ArgumentTypeError):
+            spike.parse_step("TURBO")
+
+
+if __name__ == "__main__":
+    unittest.main()
