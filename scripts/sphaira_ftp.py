@@ -127,12 +127,25 @@ def parse(argv):
     return arguments
 
 
+def new_folder(parent):
+    """Creates a folder of its own for this run, also when several runs start in the same second."""
+    parent.mkdir(parents=True, exist_ok=True)
+    name = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    for number in range(1, 1000):
+        folder = parent / (name if number == 1 else "%s-%d" % (name, number))
+        try:
+            folder.mkdir()
+            return folder
+        except FileExistsError:
+            continue
+    raise SystemExit("cannot create an output folder in %s" % parent)
+
+
 def main(argv=None):
     arguments = parse(argv)
     if arguments.command == "put":
         check_target(arguments.remote)
-    folder = ROOT / "outputs/sphaira_ftp" / datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    folder.mkdir(parents=True)
+    folder = new_folder(ROOT / "outputs/sphaira_ftp")
     try:
         ftp = connect(arguments.host, arguments.port)
         try:

@@ -43,6 +43,8 @@ MODES = {"return": 1, "exit-process": 2, "relaunch": 3, "crash": 4, "hang": 5}
 BUTTONS = {name: 1 << bit for bit, name in enumerate(
     "A B X Y LSTICK RSTICK L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN".split())} | {"HOME": 1 << 18, "CAPTURE": 1 << 19}
 ECHO_BYTES = 0x10000
+FILE_COMMANDS = ("push", "pull", "ls")
+RESULT_BAD_INPUT = 0x1759  # an unknown command, or input the agent refuses
 MAX_STEP_MS = 10000  # the agent refuses more (MAX_PRESS_MS in agent/commands.c)
 BLOCK_BYTES = 0x10000 - 8
 
@@ -164,7 +166,12 @@ def main() -> int:
             suffix, content = run(client, arguments)
         finally:
             client.close()
-    except (link.LinkError, link.CommandError, link.FileError, UnicodeEncodeError, OSError) as error:
+    except link.CommandError as error:
+        hint = " (this command needs agent phase0-2 on the console)" if (
+            arguments.command in FILE_COMMANDS and error.result == RESULT_BAD_INPUT) else ""
+        print(f"error: {error}{hint}", file=sys.stderr)
+        return 1
+    except (link.LinkError, link.FileError, UnicodeEncodeError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     if arguments.command not in ("screenshot", "pull"):

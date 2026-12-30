@@ -48,6 +48,8 @@ def main():
         refuses(lambda: S.check_target(bad))
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
+        runs = {S.new_folder(folder / "runs") for _ in range(5)}
+        assert len(runs) == 5 and all(run.is_dir() for run in runs), "runs in the same second share a folder"
         local = folder / "new.nro"
         local.write_bytes(NEW)
         ftp = FakeFtp({TARGET: OLD})
