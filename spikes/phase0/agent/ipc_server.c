@@ -10,13 +10,16 @@
 #define THREAD_STACK_BYTES 0x4000
 #define THREAD_PRIORITY 0x2C
 #define THREAD_CORE 3
+#define REQUEST_LIFETIME_MS 3000u
 #define RESULT_UNKNOWN_COMMAND MAKERESULT(Module_Libnx, LibnxError_BadInput)
 
 static SharedMemory shared;
 static Thread thread;
 static Handle handles[HANDLE_LIMIT]; /* [0] is the port */
 static s32 handle_count;
+static Mutex request_lock;
 static u32 queued_mode;
+static u64 queued_at;
 
 const struct ring *ipc_server_ring(void)
 {
@@ -25,7 +28,20 @@ const struct ring *ipc_server_ring(void)
 
 void ipc_server_queue_request(u32 mode)
 {
-    __atomic_store_n(&queued_mode, mode, __ATOMIC_RELEASE);
+    mutexLock(&request_lock);
+    queued_mode = mode;
+    queued_at = spike_milliseconds();
+    mutexUnlock(&request_lock);
+}
+
+/* An old request is dropped: sent while no launcher was open, it would surprise the next one. */
+static u32 take_request(void)
+{
+    mutexLock(&request_lock);
+    u32 mode = spike_milliseconds() - queued_at <= REQUEST_LIFETIME_MS ? queued_mode : (u32)VICTIM_NONE;
+    queued_mode = VICTIM_NONE;
+    mutexUnlock(&request_lock);
+    return mode;
 }
 
 static void write_reply(Result result, const u32 *value, Handle copy_handle)
@@ -51,7 +67,7 @@ static void answer_request(u32 command)
         return;
     }
     if (command == AGENT_COMMAND_TAKE_REQUEST) {
-        u32 mode = __atomic_exchange_n(&queued_mode, VICTIM_NONE, __ATOMIC_ACQ_REL);
+        u32 mode = take_request();
         write_reply(0, &mode, INVALID_HANDLE);
         return;
     }

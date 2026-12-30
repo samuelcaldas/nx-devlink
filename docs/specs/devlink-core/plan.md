@@ -13,6 +13,7 @@ Kit in `spikes/phase0/`: agent, launcher, a test game that ends in five ways, an
 | S4 | Do USB and TCP fit in one sysmodule, also with a heavy game running? | One transport at a time |
 
 - [x] Kit, PC tests, reproducible build
+- [ ] Launcher and test game once in an emulator, without the agent (needs emulator keys; not done)
 - [ ] Run the [runbook](phase0-runbook.md) on the console
 - [ ] Update ADRs 0002 to 0004 and the spec with the results. **Gate: the owner sees them before phase 1.**
 

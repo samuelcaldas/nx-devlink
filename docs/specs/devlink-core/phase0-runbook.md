@@ -40,11 +40,15 @@ With the launcher open: `SPIKE run crash`, wait for the crash message, `SPIKE ri
 **Pass:** the ring ends with `line=50 of 50`, and `agent.log` has `RING_AFTER_END` with the same line.
 
 ## S2: restart
-Take a `SPIKE screenshot` before each step to see what the console shows.
+The agent must be running. A request waits 3 s for the launcher and is then dropped, so send `run` only while the
+launcher is open. Take a `SPIKE screenshot` before each step to see what the console shows.
+
+**A restart counts only with this proof:** `agent.log` shows `APPLICATION end pid=X`, then `APPLICATION start pid=Y` with
+another pid and the same program, and `launcher.log` has a new `START` after that.
 
 | Case | Start with | Then |
 |---|---|---|
-| a. Game asks | `SPIKE run relaunch` | nothing: pass when the launcher returns |
+| a. Game asks | `SPIKE run relaunch` | nothing: the system must reopen the title |
 | b. Exit | `SPIKE run exit-process` | try c1, then c2 |
 | c. Crash | `SPIKE run crash` | try c1, then c2 |
 | d. Hang | `SPIKE run hang`, wait 10 s, `SPIKE terminate` | try c1, then c2 |

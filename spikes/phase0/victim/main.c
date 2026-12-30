@@ -25,13 +25,16 @@ static void write_lines(struct ring *ring, u32 mode)
     }
 }
 
-static void relaunch_title(void)
+/* Never returns: falling back to envSetNextLoad would look like a relaunch that worked. */
+static void __attribute__((noreturn)) relaunch_title(void)
 {
     Result rc = appletRequestLaunchApplication(0, NULL);
     spike_log("RELAUNCH appletRequestLaunchApplication rc=%08x", rc);
     if (R_SUCCEEDED(rc))
         while (appletMainLoop())
             svcSleepThread(LINE_INTERVAL_NS);
+    svcExitProcess();
+    __builtin_unreachable();
 }
 
 static void finish(u32 mode)

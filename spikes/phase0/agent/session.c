@@ -30,7 +30,7 @@ static bool token_matches(const u8 *payload, u32 length)
 
 static bool send_reply(const struct transport *transport, u32 sequence, struct reply reply)
 {
-    u8 raw[FRAME_HEADER_BYTES];
+    alignas(32) u8 raw[FRAME_HEADER_BYTES];
     struct frame_header header = {.type = reply.type, .sequence = sequence, .length = reply.length};
     frame_encode_header(raw, &header, reply.data);
     return transport->write_all(raw, sizeof raw) &&
@@ -39,7 +39,7 @@ static bool send_reply(const struct transport *transport, u32 sequence, struct r
 
 static bool read_request(const struct transport *transport, struct frame_header *header, u8 *request)
 {
-    u8 raw[FRAME_HEADER_BYTES];
+    alignas(32) u8 raw[FRAME_HEADER_BYTES];
     if (!transport->read_all(raw, sizeof raw) || !frame_decode_header(raw, header))
         return false;
     if (header->length > REQUEST_CAPACITY)

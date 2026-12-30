@@ -1,4 +1,4 @@
-/* USB through libnx usbComms (4 KiB transfers), so the speed measured here is a lower bound. */
+/* USB through libnx usbComms. Page-aligned buffers are posted whole; others go through a 4 KiB bounce buffer. */
 #include "agent.h"
 #include "spike.h"
 

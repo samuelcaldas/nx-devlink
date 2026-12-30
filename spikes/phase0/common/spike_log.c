@@ -2,7 +2,10 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/stat.h>
+
+#define LINE_CAPACITY 512
 
 static Mutex log_lock;
 static char log_path[128];
@@ -21,18 +24,20 @@ void spike_log_open(const char *name)
 
 void spike_log(const char *format, ...)
 {
+    char line[LINE_CAPACITY];
     va_list arguments;
     va_start(arguments, format);
+    int prefix = snprintf(line, sizeof line, "%llu ", (unsigned long long)spike_milliseconds());
+    vsnprintf(line + prefix, sizeof line - (size_t)prefix, format, arguments);
+    va_end(arguments);
+    svcOutputDebugString(line, strlen(line)); /* visible in an emulator */
     mutexLock(&log_lock);
     FILE *file = fopen(log_path, "a");
     if (file != NULL) {
-        fprintf(file, "%llu ", (unsigned long long)spike_milliseconds());
-        vfprintf(file, format, arguments);
-        fputc('\n', file);
+        fprintf(file, "%s\n", line);
         fclose(file);
     }
     mutexUnlock(&log_lock);
-    va_end(arguments);
 }
 
 void spike_log_process(void)
