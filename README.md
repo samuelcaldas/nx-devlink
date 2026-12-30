@@ -1,5 +1,7 @@
 # nx-devlink
 
+<img src="spikes/phase0/launcher/icon.jpg" alt="nx-devlink icon: a terminal prompt wired to a handheld console" width="96">
+
 [![CI](https://github.com/samuelcaldas/nx-devlink/actions/workflows/ci.yml/badge.svg)](https://github.com/samuelcaldas/nx-devlink/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 

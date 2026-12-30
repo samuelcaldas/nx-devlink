@@ -6,6 +6,7 @@ APP_TITLE := nx-devlink spike
 APP_AUTHOR := nx-devlink
 APP_VERSION := 0.0.1
 include $(DEVKITPRO)/libnx/switch_rules
+APP_ICON := $(CURDIR)/launcher/icon.jpg
 
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS := -std=gnu11 -g -O2 -Wall -Wextra -Werror -ffunction-sections $(ARCH) -D__SWITCH__ -Icommon -Iagent \
@@ -30,7 +31,7 @@ $(BUILD)/launcher.elf: $(launcher_SOURCES) $(HEADERS)
 $(BUILD)/victim.elf: $(victim_SOURCES) $(HEADERS)
 	$(CC) $(CFLAGS) $(victim_SOURCES) $(LDFLAGS) -lnx -o $@
 
-$(BUILD)/launcher.nro $(BUILD)/victim.nro: $(BUILD)/%.nro: $(BUILD)/%.elf
+$(BUILD)/launcher.nro $(BUILD)/victim.nro: $(BUILD)/%.nro: $(BUILD)/%.elf $(APP_ICON)
 	nacptool --create "$(APP_TITLE) $*" "$(APP_AUTHOR)" "$(APP_VERSION)" $(BUILD)/$*.nacp
 	elf2nro $< $@ --icon=$(APP_ICON) --nacp=$(BUILD)/$*.nacp
 

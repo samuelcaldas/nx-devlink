@@ -25,6 +25,7 @@ BUILD = ROOT / "build/phase0"
 KIT = ROOT / "build/phase0-kit"
 OUTPUTS = ROOT / "outputs/build_phase0"
 IMAGE = "devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282"
+ICON = SPIKE / "launcher/icon.jpg"
 APP_FOLDER = "switch/nx-devlink-spike"
 KIT_FILES = {
     "exefs.nsp": "atmosphere/contents/00FF00004E58444C/exefs.nsp",
@@ -47,6 +48,13 @@ def compile_spike(log: Path) -> None:
     run_logged(["docker", "--context", context, "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
                 "--env", "TZ=America/Sao_Paulo", "--volume", f"{ROOT}:/work", "--workdir", "/work/spikes/phase0",
                 IMAGE, "make", "--always-make", "BUILD=/work/build/phase0"], log)
+
+
+def check_icons() -> None:
+    icon = ICON.read_bytes()
+    missing = [name for name in KIT_FILES if name.endswith(".nro") and icon not in (BUILD / name).read_bytes()]
+    if missing:
+        raise SystemExit(f"failed: {ICON.name} is not inside {', '.join(missing)}")
 
 
 def stage_kit() -> dict[str, str]:
@@ -72,6 +80,7 @@ def main() -> int:
     if not arguments.skip_tests:
         run_logged([sys.executable, "-m", "unittest", "discover", "-s", str(SPIKE / "tests")], log)
     compile_spike(log)
+    check_icons()
     report = log.with_suffix(".json")
     report.write_text(json.dumps(stage_kit(), indent=2) + "\n", encoding="utf-8")
     print(f"kit: {KIT}\nreport: {report}")
