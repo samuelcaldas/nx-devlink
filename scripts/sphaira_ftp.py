@@ -7,10 +7,11 @@ server stops as soon as a game opens. Take the console turn first (scripts/conso
 Usage:
   scripts/sphaira_ftp.py --host ADDRESS ls  /switch/PORT
   scripts/sphaira_ftp.py --host ADDRESS get /switch/PORT/FILE
-  scripts/sphaira_ftp.py --host ADDRESS put LOCAL.nro /switch/PORT/NAME.nro
+  scripts/sphaira_ftp.py --host ADDRESS put LOCAL.nro /switch/PORT/NAME.nro [--new]
 
 put writes only .nro files inside /switch/{sims2,aoe2,iamfish}. It first copies the current file to the PC, then sends,
 reads the file back and compares SHA-256. If the check fails it sends the old file again. It never deletes or renames.
+Without a backup it refuses; --new allows a first copy, when the listing also shows no such name.
 
 Env: NXDL_FTP_HOST (instead of --host), NXDL_FTP_PORT (default 5000), NXDL_FTP_USER and NXDL_FTP_PASSWORD (only when
 sphaira has a login set; the default is anonymous).
@@ -60,12 +61,22 @@ def names_in(ftp, folder):
     return lines
 
 
-def read_if_present(ftp, remote):
-    """The current file, or None when the folder listing does not name it."""
+def previous_file(ftp, remote, is_new):
+    """The current file. None only when the caller says the file is new and the console agrees.
+
+    The card ignores upper and lower case and the listing format is the server's, so a listing alone never proves
+    that a file is absent: the read is tried first, and any line that contains the name in any case refuses."""
+    try:
+        return read_remote(ftp, remote)
+    except ftplib.error_perm as error:
+        if not is_new:
+            raise CopyError("refused: no backup, %s could not be read (%s); use --new only for a first copy"
+                            % (remote, error)) from error
     path = PurePosixPath(remote)
-    if not any(line.split(None, 8)[-1] == path.name for line in names_in(ftp, str(path.parent)) if line.strip()):
-        return None
-    return read_remote(ftp, remote)
+    lines = names_in(ftp, str(path.parent))
+    if not lines or any(path.name.casefold() in line.casefold() for line in lines):
+        raise CopyError("refused: the listing of %s does not prove that %s is absent" % (path.parent, path.name))
+    return None
 
 
 def send_checked(ftp, remote, data):
@@ -73,12 +84,12 @@ def send_checked(ftp, remote, data):
     return digest(read_remote(ftp, remote)) == digest(data)
 
 
-def put(ftp, local, remote, folder):
+def put(ftp, local, remote, folder, is_new=False):
     check_target(remote)
     data = Path(local).read_bytes()
     if data[16:20] != b"NRO0":
         raise CopyError("refused: %s is not an NRO" % local)
-    old = read_if_present(ftp, remote)
+    old = previous_file(ftp, remote, is_new)
     if old is not None:
         (folder / (PurePosixPath(remote).name + ".previous")).write_bytes(old)
     if send_checked(ftp, remote, data):
@@ -107,7 +118,7 @@ def run(ftp, arguments, folder):
         return "\n".join(names_in(ftp, arguments.remote))
     if arguments.command == "get":
         return get(ftp, arguments.remote, folder)
-    return put(ftp, arguments.local, arguments.remote, folder)
+    return put(ftp, arguments.local, arguments.remote, folder, arguments.new)
 
 
 def parse(argv):
@@ -120,6 +131,7 @@ def parse(argv):
     sending = commands.add_parser("put")
     sending.add_argument("local")
     sending.add_argument("remote")
+    sending.add_argument("--new", action="store_true", help="the file is not on the console yet, so there is no backup")
     arguments = parser.parse_args(argv)
     if not arguments.host:
         parser.error("give --host or NXDL_FTP_HOST (the address is in the network settings of the console)")

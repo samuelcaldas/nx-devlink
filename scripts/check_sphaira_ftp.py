@@ -3,6 +3,7 @@
 
 Usage: python3 scripts/check_sphaira_ftp.py    Output: PASS on stdout, or an assertion error.
 """
+import ftplib
 import tempfile
 from pathlib import Path
 
@@ -17,6 +18,8 @@ class FakeFtp:
         self.files, self.corrupt = dict(files), corrupt
 
     def retrbinary(self, command, sink, blocksize):
+        if command[5:] not in self.files:
+            raise ftplib.error_perm("550 not found")
         sink(self.files[command[5:]])
 
     def retrlines(self, command, sink):
@@ -49,8 +52,13 @@ def main():
         ftp = FakeFtp({TARGET: OLD})
         assert S.put(ftp, local, TARGET, folder).startswith("OK")
         assert ftp.files[TARGET] == NEW and (folder / "my game.nro.previous").read_bytes() == OLD
-        ftp = FakeFtp({})
-        assert "previous: none" in S.put(ftp, local, TARGET, folder) and ftp.files[TARGET] == NEW
+        other = "/switch/sims2/sims2.ini"
+        ftp = FakeFtp({other: b"x"})
+        assert "previous: none" in S.put(ftp, local, TARGET, folder, True) and ftp.files[TARGET] == NEW
+        for files, is_new in (({other: b"x"}, False), ({}, True), ({TARGET.replace("my game", "My Game"): OLD}, True)):
+            ftp = FakeFtp(files)
+            refuses(lambda: S.put(ftp, local, TARGET, folder, is_new))
+            assert ftp.files == files, "nothing may be written without a backup"
         ftp = FakeFtp({TARGET: OLD}, corrupt=1)
         assert "restored: True" in refuses(lambda: S.put(ftp, local, TARGET, folder)) and ftp.files[TARGET] == OLD
         local.write_bytes(b"not a game")
