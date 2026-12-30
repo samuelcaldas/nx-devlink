@@ -7,6 +7,7 @@ Usage:
     spike.py (--tcp HOST | --usb) run {return,exit-process,relaunch,crash,hang}
     spike.py (--tcp HOST | --usb) launch-pm PROGRAM_ID [--storage N]
     spike.py (--tcp HOST | --usb) input STEP [STEP ...]      STEP = BUTTONS[:HOLD_MS[:WAIT_MS]], e.g. HOME A:100:2000 L+R
+                                                             (at most 10000 ms each)
     spike.py (--tcp HOST | --usb) screenshot
     spike.py (--tcp HOST | --usb) push LOCAL.nro /switch/PORT/NAME.nro
     spike.py (--tcp HOST | --usb) pull /switch/PORT/NAME.log
@@ -42,6 +43,7 @@ MODES = {"return": 1, "exit-process": 2, "relaunch": 3, "crash": 4, "hang": 5}
 BUTTONS = {name: 1 << bit for bit, name in enumerate(
     "A B X Y LSTICK RSTICK L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN".split())} | {"HOME": 1 << 18, "CAPTURE": 1 << 19}
 ECHO_BYTES = 0x10000
+MAX_STEP_MS = 10000  # the agent refuses more (MAX_PRESS_MS in agent/commands.c)
 BLOCK_BYTES = 0x10000 - 8
 
 
@@ -51,6 +53,8 @@ def parse_step(text: str) -> bytes:
     if unknown or len(times) > 2:
         raise argparse.ArgumentTypeError(f"bad step {text!r}")
     hold, wait = [int(value) for value in times] + [100, 500][len(times):]
+    if not all(0 <= value <= MAX_STEP_MS for value in (hold, wait)):
+        raise argparse.ArgumentTypeError(f"step {text!r}: hold and wait go from 0 to {MAX_STEP_MS} ms; use more steps")
     return struct.pack("<QII", sum(BUTTONS[name] for name in names.upper().split("+")), hold, wait)
 
 

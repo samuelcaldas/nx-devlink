@@ -163,6 +163,12 @@ class InputSteps(unittest.TestCase):
         self.assertEqual(struct.unpack("<QII", spike.parse_step("home")), (1 << 18, 100, 500))
         self.assertEqual(struct.unpack("<QII", spike.parse_step("L+R:50:2000")), (0xC0, 50, 2000))
 
+    def test_times_the_agent_refuses(self):
+        self.assertEqual(struct.unpack("<QII", spike.parse_step("A:10000:10000")), (1, 10000, 10000))
+        for step in ("A:10001", "A:100:25000", "A:-1"):
+            with self.assertRaisesRegex(argparse.ArgumentTypeError, "10000 ms"):
+                spike.parse_step(step)
+
     def test_unknown_button(self):
         with self.assertRaises(argparse.ArgumentTypeError):
             spike.parse_step("TURBO")

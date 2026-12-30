@@ -46,4 +46,5 @@ go over USB and should also work with a game open, but that version (phase0-2) i
 
 ## What was tested
 2026-12-30, on the owner's console, by two sessions with their own FTP commands: listing, reading logs, and writing one
-NRO checked by reading it back. `sphaira_ftp.py` itself has only run against its test, not yet against sphaira.
+NRO checked by reading it back. The same day `sphaira_ftp.py` sent an 83 MB NRO in about 27 s and read
+a log; the SHA-256 matched.

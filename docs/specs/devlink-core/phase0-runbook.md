@@ -90,7 +90,7 @@ game open. USB, network and FTP all went away and a person has to wake it. Durin
 2.5 hours of sleep: after a person woke the console and connected it again, USB answered and the ring position was unchanged
 (1391), so the agent had not restarted. Seen once; whether the cable must be connected again is not known. A later agent should hold auto-sleep off while a session is open.
 
-One `input` step can hold a button for at most 10000 ms; 20000 was refused (0x1759).
+One `input` step can hold and then wait for at most 10000 ms each; the agent refuses more (0x1759) and `spike.py` says so first.
 
 Files can also travel over [sphaira's FTP](../../sphaira-ftp.md) while sphaira is on the screen.
 

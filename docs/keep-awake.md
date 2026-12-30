@@ -38,4 +38,5 @@ session's command; a `spike.py --usb` call waits up to 60 s for its turn.
 - The first real press worked on 2026-12-30 at 16:37:58, right after the wake.
 - Not proved: 25 minutes without a person, in sphaira and in a game. With auto-sleep on Never such a run says nothing about
   the keeper; it needs a short auto-sleep time and a person nearby.
-- I Am Fish has no action on the stick click (its session read the button map). Not checked for sphaira and the other ports.
+- I Am Fish has no action on the stick click (its session read the button map), and no effect was seen in a 9 minute run or in
+  sphaira. In Age of Empires II one press in a match changed neither the selection nor the camera. The Sims 2: read in its documentation only.
