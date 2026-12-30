@@ -2,9 +2,9 @@
 # console_turn.sh: whose turn it is on the one shared test console.
 #
 # Purpose: several sessions test ports on the same console; only the holder of the turn may use it (USB agent, buttons, SD card).
-# Usage:   console_turn.sh status | start NAME | done NAME "RESULT"
+# Usage:   console_turn.sh status | start NAME | done NAME "RESULT" | add NAME
 #          start fails (exit 1) unless NAME is first in the queue and not testing yet; done fails unless NAME is testing,
-#          and hands the turn to the next name.
+#          and hands the turn to the next name; add puts NAME at the end, once.
 # Env:     CONSOLE_TURN_DIR  state folder (default: outputs/console_turn of this repo)
 # Output:  queue.txt (names in order; "*" before the first one = testing now), history.log
 #          queue.txt is the only state and is replaced in one rename, so an interrupted command never loses a turn.
@@ -53,9 +53,19 @@ finish_turn() {
     echo "next: $(first)"
 }
 
+add_name() {
+    [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || fail "bad name '$1'"
+    local queue
+    queue="$(<"$state/queue.txt")" || fail "cannot read the queue"
+    ! grep -qxF -- "$1" <<<"$queue" || fail "'$1' already waits in the queue"
+    replace_queue "${queue:+$queue$'\n'}$1"
+    record "ADD $1"
+}
+
 case "${1:-status}" in
     status) show_status ;;
     start) start_turn "${2:?name}" ;;
     done) finish_turn "${2:?name}" "${3:?result}" ;;
+    add) add_name "${2:?name}" ;;
     *) fail "unknown command '$1'" ;;
 esac

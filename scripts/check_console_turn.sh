@@ -39,4 +39,13 @@ expect "fish aoe sims2"
 accept start fish
 PATH="$fake:$PATH" refuse "done" fish ok
 expect "*fish aoe sims2"
+
+# add: at the end, only once, also while the same name is testing.
+refuse add aoe
+refuse add "a b"
+accept add fish
+expect "*fish aoe sims2 fish"
+printf '' >"$CONSOLE_TURN_DIR/queue.txt"
+accept add fish
+expect "fish"
 echo PASS
