@@ -169,6 +169,29 @@ class InputSteps(unittest.TestCase):
             with self.assertRaisesRegex(argparse.ArgumentTypeError, "10000 ms"):
                 spike.parse_step(step)
 
+    def test_sticks(self):
+        self.assertEqual(struct.unpack("<QII4i", spike.parse_step("ls(0.5,-1):400:200")), (0, 400, 200, 16384, -32767, 0, 0))
+        self.assertEqual(struct.unpack("<QII4i", spike.parse_step("A+RS(0,.25)+LS(1,0)")), (1, 100, 500, 32767, 0, 0, 8192))
+        for step in ("LS(1.1,0)", "LS(0,0)+LS(1,0)", "LS(1)", "LS(a,b)", "LS", "A:x"):
+            with self.assertRaises(argparse.ArgumentTypeError):
+                spike.parse_step(step)
+
+    def test_agent_reads_what_the_pc_sends(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "input_test"
+            subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+                            f"-I{SPIKE / 'common'}", str(SPIKE / "tests/input_test.c"),
+                            str(SPIKE / "common/input_step.c"), "-o", str(program)], check=True)
+
+            def decode(payload):
+                return subprocess.run([str(program), payload.hex()], check=True, capture_output=True, text=True).stdout.strip()
+
+            self.assertEqual(decode(spike.parse_step("L+R:50:2000")), "c0 50 2000 0 0 0 0")
+            self.assertEqual(decode(spike.parse_step("A+LS(-1,0.5):50:0")), "1 50 0 -32767 16384 0 0")
+            for bad in (b"", bytes(15), bytes(31), bytes(33), struct.pack("<QII", 1, 10001, 0),
+                        struct.pack("<QII4i", 1, 1, 1, 0x8000, 0, 0, 0), struct.pack("<QII4i", 1, 1, 1, 0, 0, 0, -0x8000)):
+                self.assertEqual(decode(bad), "refused", bad)
+
     def test_unknown_button(self):
         with self.assertRaises(argparse.ArgumentTypeError):
             spike.parse_step("TURBO")

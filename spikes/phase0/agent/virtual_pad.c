@@ -32,23 +32,32 @@ static Result attach(void)
     return 0;
 }
 
-static Result set_buttons(u64 buttons)
+static Result set_state(const struct input_step *step)
 {
-    const HiddbgHdlsState state = {.battery_level = 4, .flags = BIT(0), .buttons = buttons};
+    const HiddbgHdlsState state = {.battery_level = 4, .flags = BIT(0), .buttons = step->buttons,
+                                   .analog_stick_l = {.x = step->left_x, .y = step->left_y},
+                                   .analog_stick_r = {.x = step->right_x, .y = step->right_y}};
     return hiddbgSetHdlsState(handle, &state);
 }
 
-Result virtual_pad_press(u64 buttons, u32 hold_ms, u32 wait_ms)
+static Result release_all(void)
+{
+    const struct input_step nothing = {0};
+    return set_state(&nothing);
+}
+
+Result virtual_pad_press(const struct input_step *step)
 {
     Result rc = attached ? 0 : attach();
     if (R_SUCCEEDED(rc))
-        rc = set_buttons(buttons);
-    spike_log("INPUT buttons=%llx hold=%u wait=%u rc=%08x", (unsigned long long)buttons, hold_ms, wait_ms, rc);
+        rc = set_state(step);
+    spike_log("INPUT buttons=%llx left=%d,%d right=%d,%d hold=%u wait=%u rc=%08x", (unsigned long long)step->buttons,
+              step->left_x, step->left_y, step->right_x, step->right_y, step->hold_ms, step->wait_ms, rc);
     if (R_FAILED(rc))
         return rc;
-    svcSleepThread(hold_ms * 1000000ULL);
-    rc = set_buttons(0);
-    svcSleepThread(wait_ms * 1000000ULL);
+    svcSleepThread(step->hold_ms * 1000000ULL);
+    rc = release_all();
+    svcSleepThread(step->wait_ms * 1000000ULL);
     return rc;
 }
 
@@ -56,7 +65,7 @@ void virtual_pad_detach(void)
 {
     if (!attached)
         return;
-    set_buttons(0);
+    release_all();
     hiddbgDetachHdlsVirtualDevice(handle);
     hiddbgReleaseHdlsWorkBuffer(session);
     hiddbgExit();

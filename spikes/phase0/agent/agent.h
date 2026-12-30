@@ -6,6 +6,7 @@
 #include <switch.h>
 
 #include "frame.h"
+#include "input_step.h"
 
 #define REQUEST_CAPACITY 0x10000u
 #define REPLY_CAPACITY 0x80000u /* a screenshot */
@@ -27,7 +28,7 @@ enum message_type {
     MESSAGE_RUN = 5,        /* in: u32 victim mode for the launcher to take */
     MESSAGE_TERMINATE = 6,  /* ends the running application */
     MESSAGE_LAUNCH_PM = 7,  /* in: u64 program id, u8 storage id */
-    MESSAGE_INPUT = 8,      /* in: u64 buttons, u32 hold ms, u32 wait ms */
+    MESSAGE_INPUT = 8,      /* in: input_step.h */
     MESSAGE_INPUT_OFF = 9,
     MESSAGE_SCREENSHOT = 10, /* out: jpeg */
     MESSAGE_FILE_OPEN = 11,   /* in: path to write */
@@ -62,7 +63,7 @@ Result ipc_server_start(void);
 const struct ring *ipc_server_ring(void);
 void ipc_server_queue_request(u32 mode);
 /* virtual_pad.c */
-Result virtual_pad_press(u64 buttons, u32 hold_ms, u32 wait_ms);
+Result virtual_pad_press(const struct input_step *step);
 void virtual_pad_detach(void);
 /* transports */
 Result tcp_transport_start(void);

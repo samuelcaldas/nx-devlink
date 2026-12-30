@@ -7,7 +7,6 @@
 #include "spike.h"
 
 #define SCREENSHOT_TIMEOUT_NS 1000000000LL
-#define MAX_PRESS_MS 10000u
 #define RESULT_BAD_INPUT MAKERESULT(Module_Libnx, LibnxError_BadInput)
 
 Mutex commands_lock;
@@ -96,15 +95,10 @@ static struct reply run_launch_pm(const u8 *payload, u32 length, u8 *output)
 
 static struct reply run_input(const u8 *payload, u32 length, u8 *output)
 {
-    u64 buttons;
-    u32 times[2];
-    if (length != sizeof buttons + sizeof times)
+    struct input_step step;
+    if (!input_step_decode(payload, length, &step))
         return reply_result(MESSAGE_INPUT, RESULT_BAD_INPUT, output);
-    memcpy(&buttons, payload, sizeof buttons);
-    memcpy(times, payload + sizeof buttons, sizeof times);
-    if (times[0] > MAX_PRESS_MS || times[1] > MAX_PRESS_MS)
-        return reply_result(MESSAGE_INPUT, RESULT_BAD_INPUT, output);
-    return reply_result(MESSAGE_INPUT, virtual_pad_press(buttons, times[0], times[1]), output);
+    return reply_result(MESSAGE_INPUT, virtual_pad_press(&step), output);
 }
 
 static struct reply run_input_off(const u8 *payload, u32 length, u8 *output)

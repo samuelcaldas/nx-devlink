@@ -41,8 +41,8 @@ Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
 | `previous file restored: False` | the NRO on the card is damaged: send it again before opening the game. The old one is in the output folder |
 
 ## FTP or the agent?
-FTP needs sphaira on the screen. The [agent's own copy commands](specs/devlink-core/phase0-runbook.md#files-and-agent-update-version-phase0-2)
-go over USB and should also work with a game open, but that version (phase0-2) is not installed on a console yet.
+FTP needs sphaira on the screen. The [agent's own copy commands](specs/devlink-core/phase0-runbook.md#files-and-agent-update-since-phase0-2)
+go over USB and should also work with a game open, but no version with them (phase0-2 or later) is installed on a console yet.
 
 ## What was tested
 2026-12-30, on the owner's console, by two sessions with their own FTP commands: listing, reading logs, and writing one

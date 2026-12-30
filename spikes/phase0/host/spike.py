@@ -8,6 +8,7 @@ Usage:
     spike.py (--tcp HOST | --usb) launch-pm PROGRAM_ID [--storage N]
     spike.py (--tcp HOST | --usb) input STEP [STEP ...]      STEP = BUTTONS[:HOLD_MS[:WAIT_MS]], e.g. HOME A:100:2000 L+R
                                                              (at most 10000 ms each)
+        sticks: "LS(0.5,-0.3)+A:400:200" or RS(x,y), from -1 to 1, x right, y up; needs agent phase0-3; quote it in the shell
     spike.py (--tcp HOST | --usb) screenshot
     spike.py (--tcp HOST | --usb) push LOCAL.nro /switch/PORT/NAME.nro
     spike.py (--tcp HOST | --usb) pull /switch/PORT/NAME.log
@@ -28,6 +29,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import time
@@ -45,19 +47,40 @@ BUTTONS = {name: 1 << bit for bit, name in enumerate(
 ECHO_BYTES = 0x10000
 FILE_COMMANDS = ("push", "pull", "ls")
 RESULT_BAD_INPUT = 0x1759  # an unknown command, or input the agent refuses
-MAX_STEP_MS = 10000  # the agent refuses more (MAX_PRESS_MS in agent/commands.c)
+STICK = re.compile(r"(LS|RS)\((-?\d*\.?\d+),(-?\d*\.?\d+)\)")
+STICK_MAX = 0x7FFF
+BUTTON_STEP_BYTES = 16
+MAX_STEP_MS = 10000  # the agent refuses more (common/input_step.h)
 BLOCK_BYTES = 0x10000 - 8
 
 
+def parse_stick(text: str) -> tuple[str, list[int]] | None:
+    """LS(x,y) or RS(x,y) with values from -1 to 1; None when the text is no stick."""
+    match = STICK.fullmatch(text)
+    if not match:
+        return None
+    values = [float(value) for value in match.group(2, 3)]
+    if any(abs(value) > 1 for value in values):
+        raise argparse.ArgumentTypeError(f"stick {text!r}: x and y go from -1 to 1")
+    return match.group(1), [round(value * STICK_MAX) for value in values]
+
+
 def parse_step(text: str) -> bytes:
-    names, *times = text.split(":")
-    unknown = [name for name in names.upper().split("+") if name not in BUTTONS]
-    if unknown or len(times) > 2:
+    names, *times = text.upper().split(":")
+    parts = names.split("+")
+    sticks = dict(stick for stick in map(parse_stick, parts) if stick)
+    buttons = [name for name in parts if not STICK.fullmatch(name)]
+    if any(name not in BUTTONS for name in buttons) or len(times) > 2 or len(buttons) + len(sticks) != len(parts):
         raise argparse.ArgumentTypeError(f"bad step {text!r}")
-    hold, wait = [int(value) for value in times] + [100, 500][len(times):]
+    try:
+        hold, wait = [int(value) for value in times] + [100, 500][len(times):]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"bad time in step {text!r}") from None
     if not all(0 <= value <= MAX_STEP_MS for value in (hold, wait)):
         raise argparse.ArgumentTypeError(f"step {text!r}: hold and wait go from 0 to {MAX_STEP_MS} ms; use more steps")
-    return struct.pack("<QII", sum(BUTTONS[name] for name in names.upper().split("+")), hold, wait)
+    step = struct.pack("<QII", sum({BUTTONS[name] for name in buttons}), hold, wait)
+    # Only steps with a stick use the longer form, so buttons still work with agents before phase0-3.
+    return step + struct.pack("<4i", *sticks.get("LS", (0, 0)), *sticks.get("RS", (0, 0))) if sticks else step
 
 
 def echo(client: link.Client, megabytes: int) -> dict:
@@ -151,6 +174,15 @@ def connect(arguments: argparse.Namespace) -> link.Client:
     return client
 
 
+def needed_version(arguments: argparse.Namespace) -> str:
+    """Explains a refusal that an older agent on the console would give."""
+    if arguments.command in FILE_COMMANDS:
+        return " (this command needs agent phase0-2 on the console)"
+    if arguments.command == "input" and any(len(step) > BUTTON_STEP_BYTES for step in arguments.steps):
+        return " (sticks need agent phase0-3 on the console)"
+    return ""
+
+
 def save(command: str, suffix: str, content: bytes) -> Path:
     OUTPUTS.mkdir(parents=True, exist_ok=True)
     path = OUTPUTS / f"{datetime.now():%Y-%m-%d_%H%M%S}-{command}.{suffix}"
@@ -167,8 +199,7 @@ def main() -> int:
         finally:
             client.close()
     except link.CommandError as error:
-        hint = " (this command needs agent phase0-2 on the console)" if (
-            arguments.command in FILE_COMMANDS and error.result == RESULT_BAD_INPUT) else ""
+        hint = needed_version(arguments) if error.result == RESULT_BAD_INPUT else ""
         print(f"error: {error}{hint}", file=sys.stderr)
         return 1
     except (link.LinkError, link.FileError, UnicodeEncodeError, OSError) as error:

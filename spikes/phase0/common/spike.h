@@ -4,7 +4,7 @@
 
 #include <switch.h>
 
-#define SPIKE_VERSION "phase0-2"
+#define SPIKE_VERSION "phase0-3"
 #define AGENT_PROGRAM_ID 0x00FF00004E58444CULL
 #define SPIKE_FOLDER "sdmc:/switch/nx-devlink-spike"
 #define LAUNCHER_PATH SPIKE_FOLDER "/launcher.nro"

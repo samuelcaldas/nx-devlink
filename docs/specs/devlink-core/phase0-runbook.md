@@ -19,7 +19,11 @@ Answers S1 to S4 of the [plan](plan.md). First console run: 2026-12-30, see [Res
 Logs: `switch/nx-devlink-spike/logs/{agent,launcher,victim}.log`. `SPIKE` below is
 `python3 spikes/phase0/host/spike.py --tcp <console address>`.
 
-## Files and agent update (version phase0-2)
+## Sticks (version phase0-3)
+`spike.py --usb input 'LS(0.5,-0.3):400:200' 'A+RS(0,1)'`: x to the right, y up, from -1 to 1. Everything is released after the hold
+time. An older agent refuses such a step with 0x1759; steps with buttons only work with every version.
+
+## Files and agent update (since phase0-2)
 - `spike.py --usb push build/game.nro /switch/aoe2/aoe2_game.nro`, `pull /switch/aoe2/logs/x.log`, `ls /switch/aoe2/logs`.
 - Writes: only `.nro` files in the folders of the registered ports, plus the kit's own three programs. The SHA-256 is
   checked by reading the file back from the card; the old file stays as `<name>.nxdl-previous`. An interrupted upload
@@ -94,6 +98,6 @@ One `input` step can hold and then wait for at most 10000 ms each; the agent ref
 
 Files can also travel over [sphaira's FTP](../../sphaira-ftp.md) while sphaira is on the screen.
 
-phase0-2 (files, ZL restart): native tests pass, NOT installed on a console yet.
+phase0-3 (files, ZL restart, sticks): native tests pass, NOT installed on a console yet.
 
 Screenshots worked in the launcher, the HOME menu, sphaira and the game. The agent stayed up through the crash.
