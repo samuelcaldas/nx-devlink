@@ -12,7 +12,7 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
   (log in `outputs/install_phase0/`).
 - Tests only: `python3 -m unittest discover -s spikes/phase0/tests`
 - Share the one test console between sessions: `scripts/console_turn.sh status|start NAME|done NAME "RESULT"`; only the holder of the turn
-  uses the console (state and history in `outputs/console_turn/`).
+  uses the console (state and history in `outputs/console_turn/`; test: `scripts/check_console_turn.sh`).
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
 ## Environment
