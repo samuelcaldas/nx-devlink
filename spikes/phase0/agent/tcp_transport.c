@@ -63,16 +63,28 @@ static int open_listener(void)
     return -1;
 }
 
+static bool limit_silence(int option, const char *name)
+{
+    const struct timeval limit = {.tv_sec = STALL_SECONDS};
+    if (setsockopt(client, SOL_SOCKET, option, &limit, sizeof limit) == 0)
+        return true;
+    spike_log("TCP %s failed errno=%d, connection refused", name, errno);
+    return false;
+}
+
+/* Without both limits a stalled PC could hold the only connection for ever, so such a connection is not served. */
+static void serve_client(void)
+{
+    if (limit_silence(SO_RCVTIMEO, "SO_RCVTIMEO") && limit_silence(SO_SNDTIMEO, "SO_SNDTIMEO"))
+        session_serve(&TCP, request, output);
+    close(client);
+}
+
 /* Accepts until the listener breaks, which happens when the network changes or the console sleeps. */
 static void accept_clients(int listener)
 {
-    const struct timeval limit = {.tv_sec = STALL_SECONDS};
-    while ((client = accept(listener, NULL, NULL)) >= 0) {
-        setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
-        setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit);
-        session_serve(&TCP, request, output);
-        close(client);
-    }
+    while ((client = accept(listener, NULL, NULL)) >= 0)
+        serve_client();
 }
 
 static void serve(void *argument)
