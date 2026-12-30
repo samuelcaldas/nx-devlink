@@ -1,10 +1,15 @@
 """Wire format and streams of the phase 0 spike (PC side). The C twin is spikes/phase0/common/frame.c."""
 from __future__ import annotations
 
+import fcntl
+import os
 import socket
 import struct
+import tempfile
+import time
 import zlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 MAGIC = b"NXDL"
@@ -27,6 +32,10 @@ FILE_PROBLEMS = {1: "path not allowed by the agent", 2: "SD card error (missing 
 
 class LinkError(Exception):
     """The connection broke or the other side sent something invalid."""
+
+
+class UsbBusy(LinkError):
+    """Another program on this PC is using the agent's USB."""
 
 
 class CommandError(Exception):
@@ -83,10 +92,42 @@ class TcpStream:
         self._socket.close()
 
 
+class UsbLock:
+    """One USB user at a time on this PC. The system frees the lock when its process ends."""
+
+    def __init__(self, timeout: float) -> None:
+        path = Path(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir())) / "nxdl-usb.lock"
+        self._file = path.open("a")
+        deadline = time.monotonic() + timeout
+        while not self._take():
+            if time.monotonic() >= deadline:
+                self._file.close()
+                raise UsbBusy(f"another program is using the console's USB ({path})")
+            time.sleep(0.1)
+
+    def _take(self) -> bool:
+        try:
+            fcntl.flock(self._file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            return False
+
+    def release(self) -> None:
+        self._file.close()
+
+
 class UsbStream:
     """libnx usbComms device. Needs pyusb and permission on the device (host/70-nx-devlink.rules)."""
 
-    def __init__(self, timeout: float = 30.0) -> None:
+    def __init__(self, timeout: float = 30.0, lock_timeout: float = 60.0) -> None:
+        self._lock = UsbLock(lock_timeout)
+        try:
+            self._open(timeout)
+        except BaseException:
+            self._lock.release()
+            raise
+
+    def _open(self, timeout: float) -> None:
         import usb.core
         import usb.util
         self._util = usb.util
@@ -115,7 +156,10 @@ class UsbStream:
         self._out.write(data, self._timeout)
 
     def close(self) -> None:
-        self._util.dispose_resources(self._device)
+        try:
+            self._util.dispose_resources(self._device)
+        finally:
+            self._lock.release()
 
 
 class Client:

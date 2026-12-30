@@ -16,6 +16,8 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
   uses the console (state and history in `outputs/console_turn/`; test: `scripts/check_console_turn.sh`).
 - Send an NRO or read a log over sphaira's FTP: `scripts/sphaira_ftp.py ls|get|put` with `NXDL_FTP_HOST`
   ([guide](docs/sphaira-ftp.md); results in `outputs/sphaira_ftp/`; test: `scripts/check_sphaira_ftp.py`).
+- Keep the console awake: `scripts/keep_awake.py`, as a user service; start it again after a PC restart
+  ([guide](docs/keep-awake.md); logs in `outputs/keep_awake/`; test: `.venv/bin/python scripts/check_keep_awake.py`).
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
 ## Environment

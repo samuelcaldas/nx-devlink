@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Keep the test console awake: press one harmless button through the USB agent before auto-sleep can start.
+
+Usage:   .venv/bin/python scripts/keep_awake.py [--button LSTICK] [--interval 240] [--retry 15]
+         Runs until stopped. It holds the USB lock only during a press, so other spike.py calls work in between.
+         It cannot wake a console that already sleeps, and it does nothing without the agent on USB.
+Env:     NXDL_FTP_HOST, NXDL_FTP_PORT (default 5000): optional, tells "agent missing" from "nothing answers".
+Output:  outputs/keep_awake/<timestamp>.log and stdout. Every press is logged; a state change starts with "STATE":
+         awake        the last press worked
+         agent-error  the agent answers but refuses the press
+         ftp-only     no agent, but sphaira's FTP answers: NOT protected, somebody must start the agent
+         away         nothing answers: asleep, off or unplugged
+         busy         another program held the USB lock so long that the last press is too old
+Test:    .venv/bin/python scripts/check_keep_awake.py
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import socket
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "spikes/phase0/host"))
+
+import spike  # noqa: E402
+import spike_link as link  # noqa: E402
+
+BUSY_LIMIT_SECONDS = 360
+FORBIDDEN_BUTTONS = {"HOME", "CAPTURE"}
+
+
+def ftp_answers() -> bool:
+    host = os.environ.get("NXDL_FTP_HOST")
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, int(os.environ.get("NXDL_FTP_PORT", "5000"))), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+def press_over_usb(step: bytes) -> None:
+    client = link.Client(link.UsbStream(timeout=10.0, lock_timeout=5.0))
+    try:
+        client.hello()
+        try:
+            client.call(link.INPUT, step)
+        except link.CommandError:
+            # The virtual controller may be stale after sleep: remove it and attach it again, once.
+            client.call(link.INPUT_OFF)
+            client.call(link.INPUT, step)
+    finally:
+        client.close()
+
+
+class Keeper:
+    def __init__(self, press, ftp, log, interval: float, retry: float, clock=time.monotonic) -> None:
+        self._press, self._ftp, self._log, self._clock = press, ftp, log, clock
+        self._interval, self._retry = interval, retry
+        self._state, self._last_press = "", clock()
+
+    def tick(self) -> float:
+        """Presses once and returns the seconds to wait before the next try."""
+        state, detail = self._attempt()
+        if state == "waiting":
+            return self._retry
+        if state == "awake":
+            self._last_press = self._clock()
+            self._log("press ok")
+        if state != self._state:
+            self._state = state
+            self._log(f"STATE {state} {detail}".rstrip())
+        return self._interval if state == "awake" else self._retry
+
+    def _attempt(self) -> tuple[str, str]:
+        try:
+            self._press()
+            return "awake", ""
+        except link.UsbBusy as error:
+            fresh = self._clock() - self._last_press < BUSY_LIMIT_SECONDS
+            return ("waiting" if fresh else "busy"), str(error)
+        except link.CommandError as error:
+            return "agent-error", str(error)
+        except (link.LinkError, OSError) as error:
+            return ("ftp-only" if self._ftp() else "away"), str(error)
+
+    def run_forever(self) -> None:
+        while True:
+            time.sleep(self.tick())
+
+
+def open_log():
+    folder = ROOT / "outputs/keep_awake"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{datetime.now():%Y-%m-%d_%H%M%S}.log"
+
+    def log(text: str) -> None:
+        line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {text}"
+        print(line, flush=True)
+        with path.open("a", encoding="utf-8") as file:
+            file.write(line + "\n")
+
+    return path, log
+
+
+def button_name(text: str) -> str:
+    name = text.upper()
+    if name not in spike.BUTTONS or name in FORBIDDEN_BUTTONS:
+        raise argparse.ArgumentTypeError(f"button {text!r} is unknown or not harmless")
+    return name
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--button", type=button_name, default="LSTICK")
+    parser.add_argument("--interval", type=float, default=240)
+    parser.add_argument("--retry", type=float, default=15)
+    arguments = parser.parse_args()
+    step = spike.parse_step(f"{arguments.button}:100:0")
+    path, log = open_log()
+    log(f"START button={arguments.button} interval={arguments.interval:g}s log={path}")
+    try:
+        Keeper(lambda: press_over_usb(step), ftp_answers, log, arguments.interval, arguments.retry).run_forever()
+    except KeyboardInterrupt:
+        log("STOP")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
