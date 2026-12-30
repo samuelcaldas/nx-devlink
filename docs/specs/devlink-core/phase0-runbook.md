@@ -23,6 +23,9 @@ Logs: `switch/nx-devlink-spike/logs/{agent,launcher,victim}.log`. `SPIKE` below 
 `spike.py --usb input 'LS(0.5,-0.3):400:200' 'A+RS(0,1)'`: x to the right, y up, from -1 to 1. Everything is released after the hold
 time. An older agent refuses such a step with 0x1759; steps with buttons only work with every version.
 
+**Input fails with 0x1c24ca** (seen 2026-12-30, two minutes after starting a game; cause not known): the virtual controller went
+stale. `spike.py` and the keeper detach it, wait a second, attach it again and repeat the step once. By hand: `spike.py --usb input-off`.
+
 ## Files and agent update (since phase0-2)
 - `spike.py --usb push build/game.nro /switch/aoe2/aoe2_game.nro`, `pull /switch/aoe2/logs/x.log`, `ls /switch/aoe2/logs`.
 - Writes: only `.nro` files in the folders of the registered ports, plus the kit's own three programs. The SHA-256 is

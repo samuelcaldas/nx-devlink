@@ -69,12 +69,14 @@ def check_press_recovers_a_stale_pad():
                 raise error
 
     real = link.Client, link.UsbStream
+    pause, K.spike.time.sleep = K.spike.time.sleep, lambda seconds: calls.append("pause")
     link.Client, link.UsbStream = Client, lambda **_: None
     try:
         K.press_over_usb(b"step")
     finally:
         link.Client, link.UsbStream = real
-    assert calls == ["hello", link.INPUT, link.INPUT_OFF, link.INPUT, "close"], calls
+        K.spike.time.sleep = pause
+    assert calls == ["hello", link.INPUT, link.INPUT_OFF, "pause", link.INPUT, "close"], calls
 
 
 def check_lock():

@@ -83,6 +83,19 @@ def parse_step(text: str) -> bytes:
     return step + struct.pack("<4i", *sticks.get("LS", (0, 0)), *sticks.get("RS", (0, 0))) if sticks else step
 
 
+def press(client: link.Client, step: bytes, pause: float = 1.0) -> None:
+    """Sends one input step. A virtual controller that went stale (0x1c24ca) is removed and attached again, once."""
+    try:
+        client.call(link.INPUT, step)
+    except link.CommandError as error:
+        if error.result == RESULT_BAD_INPUT:
+            raise
+        print(f"input failed ({error}); attaching the virtual controller again", file=sys.stderr)
+        client.call(link.INPUT_OFF)
+        time.sleep(pause)
+        client.call(link.INPUT, step)
+
+
 def echo(client: link.Client, megabytes: int) -> dict:
     block = os.urandom(ECHO_BYTES)
     count = megabytes * (1 << 20) // ECHO_BYTES
@@ -131,7 +144,7 @@ def run(client: link.Client, arguments: argparse.Namespace) -> tuple[str, bytes]
         return "json", json.dumps(echo(client, arguments.megabytes)).encode()
     if command == "input":
         for step in arguments.steps:
-            client.call(link.INPUT, step)
+            press(client, step)
     if command == "run":
         client.call(link.RUN, struct.pack("<I", MODES[arguments.mode]))
     if command == "launch-pm":

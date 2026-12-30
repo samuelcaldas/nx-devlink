@@ -158,6 +158,31 @@ class ClientBehaviour(unittest.TestCase):
             client.call(link.STATUS)
 
 
+class StaleController(unittest.TestCase):
+    class Client:
+        def __init__(self, *results):
+            self.results, self.calls = list(results), []
+
+        def call(self, message, payload=b""):
+            self.calls.append(message)
+            result = self.results.pop(0) if message == link.INPUT else 0
+            if result:
+                raise link.CommandError(result)
+
+    def test_attaches_again_once(self):
+        client = self.Client(0x1C24CA, 0)
+        spike.press(client, b"step", pause=0)
+        self.assertEqual(client.calls, [link.INPUT, link.INPUT_OFF, link.INPUT])
+        with self.assertRaises(link.CommandError):
+            spike.press(self.Client(0x1C24CA, 0x1C24CA), b"step", pause=0)
+
+    def test_refused_step_is_not_repeated(self):
+        client = self.Client(0x1759)
+        with self.assertRaises(link.CommandError):
+            spike.press(client, b"step", pause=0)
+        self.assertEqual(client.calls, [link.INPUT])
+
+
 class InputSteps(unittest.TestCase):
     def test_steps(self):
         self.assertEqual(struct.unpack("<QII", spike.parse_step("home")), (1 << 18, 100, 500))

@@ -54,12 +54,7 @@ def press_over_usb(step: bytes) -> None:
     client = link.Client(link.UsbStream(timeout=10.0, lock_timeout=5.0))
     try:
         client.hello()
-        try:
-            client.call(link.INPUT, step)
-        except link.CommandError:
-            # The virtual controller may be stale after sleep: remove it and attach it again, once.
-            client.call(link.INPUT_OFF)
-            client.call(link.INPUT, step)
+        spike.press(client, step)
     finally:
         client.close()
 
