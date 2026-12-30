@@ -14,12 +14,13 @@ OLD, NEW = b"\0" * 16 + b"NRO0old", b"\0" * 16 + b"NRO0new"
 
 
 class FakeFtp:
-    def __init__(self, files, corrupt=0):
-        self.files, self.corrupt = dict(files), corrupt
+    def __init__(self, files, corrupt=0, read_error=None):
+        self.files, self.corrupt, self.read_error = dict(files), corrupt, read_error
 
     def retrbinary(self, command, sink, blocksize):
-        if command[5:] not in self.files:
-            raise ftplib.error_perm("550 not found")
+        if self.read_error or command[5:] not in self.files:
+            reply = self.read_error or "550 not found"
+            raise (ftplib.error_temp if reply[0] == "4" else ftplib.error_perm)(reply)
         sink(self.files[command[5:]])
 
     def retrlines(self, command, sink):
@@ -52,13 +53,13 @@ def main():
         ftp = FakeFtp({TARGET: OLD})
         assert S.put(ftp, local, TARGET, folder).startswith("OK")
         assert ftp.files[TARGET] == NEW and (folder / "my game.nro.previous").read_bytes() == OLD
-        other = "/switch/sims2/sims2.ini"
-        ftp = FakeFtp({other: b"x"})
-        assert "previous: none" in S.put(ftp, local, TARGET, folder, True) and ftp.files[TARGET] == NEW
-        for files, is_new in (({other: b"x"}, False), ({}, True), ({TARGET.replace("my game", "My Game"): OLD}, True)):
-            ftp = FakeFtp(files)
-            refuses(lambda: S.put(ftp, local, TARGET, folder, is_new))
-            assert ftp.files == files, "nothing may be written without a backup"
+        for reply in ("550 not found", "550 Permission denied", "450 busy", "530 log in first"):
+            ftp = FakeFtp({TARGET: OLD}, read_error=reply)
+            refuses(lambda: S.put(ftp, local, TARGET, folder))
+            assert ftp.files == {TARGET: OLD}, "nothing may be written without a backup"
+        ftp = FakeFtp({})
+        refuses(lambda: S.put(ftp, local, TARGET, folder))
+        assert ftp.files == {}
         ftp = FakeFtp({TARGET: OLD}, corrupt=1)
         assert "restored: True" in refuses(lambda: S.put(ftp, local, TARGET, folder)) and ftp.files[TARGET] == OLD
         local.write_bytes(b"not a game")

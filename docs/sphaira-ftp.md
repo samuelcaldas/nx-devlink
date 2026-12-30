@@ -21,8 +21,8 @@ Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
 
 ## One test, start to end
 1. `put` the NRO. The tool saves the current one on the PC, sends the new one, reads it back and compares SHA-256.
-   On a mismatch it sends the old one again. If the current file cannot be read it sends nothing. For the first copy of
-   a file add `--new`; the folder must already hold another file, and no name may match in upper or lower case.
+   On a mismatch it sends the old one again. If the current file cannot be read it sends nothing. So the first
+   copy of a new file goes over MTP: FTP cannot tell a missing file from a denied read.
 2. Open the game with `spike.py --usb input ...`. Take a screenshot before pressing A: the selected item may be another game.
 3. Close the game and go back to sphaira. Only then `get` the log.
 4. `scripts/console_turn.sh done NAME "RESULT"`.
