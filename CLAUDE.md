@@ -13,10 +13,13 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 - Tests only: `python3 -m unittest discover -s spikes/phase0/tests`
 - Share the one test console between sessions: `scripts/console_turn.sh status|start NAME|done NAME "RESULT"|add NAME`; only the holder of the turn
   uses the console (state and history in `outputs/console_turn/`; test: `scripts/check_console_turn.sh`).
+- Send an NRO or read a log over sphaira's FTP: `scripts/sphaira_ftp.py ls|get|put` with `NXDL_FTP_HOST`
+  ([guide](docs/sphaira-ftp.md); results in `outputs/sphaira_ftp/`; test: `scripts/check_sphaira_ftp.py`).
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
 ## Environment
 - `NXDL_DOCKER_CONTEXT` (default `docker-dev`), `NXDL_TOKEN_FILE` (token for TCP).
+- `NXDL_FTP_HOST`, `NXDL_FTP_PORT` (default 5000), `NXDL_FTP_USER`, `NXDL_FTP_PASSWORD`: sphaira's FTP server.
 
 ## Rules
 - No game names, paths or markers in the core. They belong to the `nxdev.toml` of each port.

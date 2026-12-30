@@ -84,6 +84,10 @@ Stop the agent, then delete the two folders of step 2 and the forwarder.
 | S3 | Passed | after the crash the ring still ended with `line=50 of 50`; `RING_AFTER_END` in `agent.log` was not read |
 | S4 | USB only | echo 5.77 MB/s each way with the launcher open, 6.53 MB/s one minute into a The Sims 2 start; agent 1.9 MB; about 5.3 MB free in the system pool. TCP and both at once not run; effect on the game's speed not measured |
 
+One `input` step can hold a button for at most 10000 ms; 20000 was refused (0x1759).
+
+Files can also travel over [sphaira's FTP](../../sphaira-ftp.md) while sphaira is on the screen.
+
 phase0-2 (files, ZL restart): native tests pass, NOT installed on a console yet.
 
 Screenshots worked in the launcher, the HOME menu, sphaira and the game. The agent stayed up through the crash.

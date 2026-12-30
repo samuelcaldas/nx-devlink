@@ -4,7 +4,8 @@ Send a build to a Nintendo Switch, start it with full memory, follow its log liv
 and without touching the console. Made for homebrew ports of any kind; no game code lives here.
 
 **Status: phase 0.** Only an experimental kit exists. It answers four questions that decide the design
-([spec](docs/specs/devlink-core/spec.md)). It has never run on a console. There is no `nxdev` command yet.
+([spec](docs/specs/devlink-core/spec.md)). It has run on one console, over USB
+([results](docs/specs/devlink-core/phase0-runbook.md#results)). There is no `nxdev` command yet.
 
 ## Try the experimental kit
 
