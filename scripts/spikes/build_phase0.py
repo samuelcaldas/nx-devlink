@@ -53,6 +53,8 @@ def compile_spike(log: Path) -> None:
 
 def check_icons() -> None:
     icon = ICON.read_bytes()
+    if b"\x01\x22\x00\x02\x11" not in icon:
+        raise SystemExit(f"failed: {ICON.name} is not a JPEG with 4:2:0 colour; the home menu may never show it (docs/home-menu-icon.md)")
     missing = [name for name in KIT_FILES if name.endswith(".nro") and icon not in (BUILD / name).read_bytes()]
     if missing:
         raise SystemExit(f"failed: {ICON.name} is not inside {', '.join(missing)}")
