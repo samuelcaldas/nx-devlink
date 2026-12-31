@@ -17,6 +17,14 @@ could harm it. Its texts say what to do next; follow them.
 6. Leave the device ready for the next one: game closed, console on the homebrew menu, no test arguments left behind.
 7. `turn` with `done` and one line: what was tested, the build's hash, the result, what is not proved.
 
+## Shortcut on the home menu of a console
+Always make one for your game on each console where it has none: later tests start it in one step, without sphaira. The program's path must stay the same; new
+builds then need no new shortcut, only a changed icon or name does.
+1. sphaira on the screen, select your game, X (options), go down to the entry for a forwarder shortcut. **Take a picture before A: "delete" is right beside it.**
+2. HOME: the tile must show its icon and start the game. A loading icon that never ends: the icon's format is wrong (4:2:0 JPEG needed, `docs/home-menu-icon.md`
+   in the nx-devlink repository).
+3. Files (not programs) still need sphaira on the screen. No shortcut to it? Open a title with R held: the picture must show the title that the owner uses for this.
+
 ## Rules that the server cannot check
 - **Look before you confirm.** Before A, OK or a tap on a button, read the latest picture. The menus hold the owner's games and saves. Never confirm a dialog that
   deletes, formats, updates the system, uninstalls or overwrites a save.
