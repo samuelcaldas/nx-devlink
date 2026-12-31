@@ -35,6 +35,10 @@ def jpeg_facts(data):
     return " ".join(facts) + f" end={data[-2:].hex()}"
 
 
+def cut_note(present, wanted):
+    return f"CUT OFF, only {min(present, wanted)} bytes present; " if present < wanted else ""
+
+
 def describe(path, icon_file):
     try:
         data = path.read_bytes()
@@ -51,7 +55,7 @@ def describe(path, icon_file):
     icon_at, icon_size, nacp_at, nacp_size, romfs_at, romfs_size = struct.unpack_from("<6Q", data, size + 8)
     icon, nacp = data[size + icon_at:][:icon_size], data[size + nacp_at:][:nacp_size]
     icon_file.write_bytes(icon)
-    lines += [f"icon {icon_size} bytes: {jpeg_facts(icon)}", f"nacp {nacp_size} bytes, romfs {romfs_size} bytes, file ends at {size + romfs_at + romfs_size}"]
+    lines += [f"icon {icon_size} bytes: {cut_note(len(icon), icon_size)}{jpeg_facts(icon)}", f"nacp {nacp_size} bytes, romfs {romfs_size} bytes: {cut_note(max(len(data) - size - romfs_at, 0), romfs_size)}should end at {size + romfs_at + romfs_size}"]
     if len(nacp) < NACP_BYTES:
         return "\n".join([*lines, f"title data MISSING OR CUT OFF: {len(nacp)} of {NACP_BYTES} bytes"])
     return "\n".join([*lines, *title_lines(nacp)])

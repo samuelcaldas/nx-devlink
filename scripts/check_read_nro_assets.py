@@ -27,6 +27,9 @@ def main():
         assert "title data MISSING" in shown(nro(nacp=b"")) and "title data MISSING" in shown(nro(nacp=b"x" * 0x3025))
         assert "NOT A JPEG" in shown(nro(icon=b"")) and "no NRO" in shown(b"") and "no asset part" in shown(whole[:0x20])
         assert "cannot be read" in R.describe(Path(folder) / "none.nro", Path(folder) / "a.jpg")
+        assert "CUT OFF" not in shown(whole)
+        cut = shown(whole[:-R.NACP_BYTES - 2])
+        assert f"icon {len(ICON)} bytes: CUT OFF, only {len(ICON) - 2} bytes present" in cut and "title data MISSING" in cut
         for end in range(len(whole) - R.NACP_BYTES + 1):
             shown(whole[:end])
         for end in range(len(ICON)):
