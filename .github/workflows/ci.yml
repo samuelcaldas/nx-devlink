@@ -24,6 +24,7 @@ jobs:
       - run: python -m unittest discover -s spikes/phase0/tests
       - run: python scripts/check_sphaira_ftp.py
       - run: python scripts/check_keep_awake.py
+      - run: python scripts/check_read_nro_assets.py
       - run: scripts/check_console_turn.sh
       - run: scripts/check_device_turn.sh
       - run: pip install uv==0.12.3
