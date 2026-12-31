@@ -13,8 +13,9 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 - Copy the kit to a console over MTP (owner OK needed): `scripts/spikes/install_phase0.sh "mtp://<device>/SD Card"`
   (log in `outputs/install_phase0/`).
 - Tests only: `python3 -m unittest discover -s spikes/phase0/tests`
-- Share the one test console between sessions: `scripts/console_turn.sh status|start NAME|done NAME "RESULT"|add NAME`; only the holder of the turn
-  uses the console (state and history in `outputs/console_turn/`; test: `scripts/check_console_turn.sh`).
+- Share the test devices between sessions, one queue per console and phone: `scripts/device_turn.sh all`,
+  `scripts/device_turn.sh DEVICE status|start NAME|done NAME "RESULT"|add NAME`; only the holder of the turn uses that device. `v2` is the first console
+  (same queue as `scripts/console_turn.sh`; state in `outputs/device_turn/`, `outputs/console_turn/`; tests: `scripts/check_{device,console}_turn.sh`).
 - Send an NRO or read a log over sphaira's FTP: `scripts/sphaira_ftp.py ls|get|put` with `NXDL_FTP_HOST`
   ([guide](docs/sphaira-ftp.md); results in `outputs/sphaira_ftp/`; test: `scripts/check_sphaira_ftp.py`).
 - Keep the console awake: `scripts/keep_awake.py`, as a user service; start it again after a PC restart

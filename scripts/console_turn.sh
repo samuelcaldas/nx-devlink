@@ -34,6 +34,7 @@ replace_queue() {
 show_status() {
     echo "queue (* = testing now): $(paste -sd' ' "$state/queue.txt")"
     tail -n 5 "$state/history.log"
+    [[ "$state" == "$root/outputs/console_turn" ]] || return 0   # the keep-awake service serves the first console only
     local events="$root/outputs/keep_awake/events.log"
     [[ ! -s "$events" ]] || echo "console: $(tail -n 1 "$events")"
     systemctl --user --quiet is-active nxdl-keep-awake 2>/dev/null || echo "WARNING: the keep-awake service is not running"
