@@ -1,6 +1,6 @@
 {
   "name": "device-testing",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Take turns on shared test consoles and phones, take pictures, send input and files, install and read logs, without handling addresses.",
   "author": { "name": "Samuel Caldas" },
   "repository": "https://github.com/samuelcaldas/nx-devlink",
