@@ -16,6 +16,10 @@ The session is known by the folder in which the client starts (`[sessions.*] fol
 `devices`, `turn`, `picture`, `facts`, `press` (console), `touch` (phone), `list_files`, `send_file`, `fetch_file`, `install_app`, `app`, `job`.
 Queues are the same as in `scripts/device_turn.sh`. Results: `outputs/device_tools/` (pictures, files, `journal.jsonl`), `outputs/device_jobs/`.
 
+## Change
+Raise `version` in `.claude-plugin/plugin.json` with every change: clients keep a copy per version. Then `claude plugin update device-testing@nx-devlink`
+and `/reload-plugins` in each session.
+
 ## Limits
 - It prevents mistakes, not malice: a session can still run commands by hand. Buttons and taps can do anything a person can do.
 - Game data on a console is replaced in place; a broken copy is marked until it is sent again.
