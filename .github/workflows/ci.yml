@@ -25,4 +25,8 @@ jobs:
       - run: python scripts/check_sphaira_ftp.py
       - run: python scripts/check_keep_awake.py
       - run: scripts/check_console_turn.sh
+      - run: scripts/check_device_turn.sh
+      - run: pip install uv==0.12.3
+      - run: uv run --locked python -m unittest discover -s tests
+        working-directory: plugin/server
       - run: shellcheck scripts/*.sh scripts/spikes/*.sh

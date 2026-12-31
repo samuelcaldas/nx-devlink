@@ -2,7 +2,8 @@
 """Test and build the phase 0 spike and lay out its SD card folder. Never touches a console.
 
 Usage:   python3 scripts/spikes/build_phase0.py [--skip-tests]
-Env:     NXDL_DOCKER_CONTEXT  Docker context of the build (default: docker-dev)
+Env:     NXDL_PROJECTS        folder names below /switch, with commas, that the agent may use (kit's projects.txt)
+         NXDL_DOCKER_CONTEXT  Docker context of the build (default: docker-dev)
 Output:  build/phase0/ (objects), build/phase0-kit/ (copy its content to the SD root; holds a random token, so it is
          never committed), outputs/build_phase0/<timestamp>.{log,json} (build log; SHA-256 of each kit file).
 """
@@ -64,6 +65,9 @@ def stage_kit() -> dict[str, str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(BUILD / source, path)
         hashes[target] = hashlib.sha256(path.read_bytes()).hexdigest()
+    names = [name.strip() for name in os.environ.get("NXDL_PROJECTS", "").split(",") if name.strip()]
+    if names:
+        (KIT / APP_FOLDER / "projects.txt").write_text("".join(name + "\n" for name in names), encoding="ascii")
     token = KIT / APP_FOLDER / "token.txt"
     if not token.exists():
         token.touch(mode=0o600)

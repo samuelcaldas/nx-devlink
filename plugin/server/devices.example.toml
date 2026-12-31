@@ -1,0 +1,25 @@
+# Copy to ~/.config/nx-devlink/devices.toml, chmod 600. Never commit the real file.
+repository = "/home/me/nx-devlink"            # queues, outputs and the console protocol code
+
+[devices.v2]
+kind = "console"
+queue = "outputs/console_turn"                # below the repository; default: outputs/device_turn/<name>
+agent = "usb"                                  # or "host:port" for an agent in network mode; only one console may use usb
+ftp = "192.0.2.10:5000"                       # sphaira
+proxy = "socks5h://127.0.0.1:1080"            # leave out when this PC reaches the console
+
+[devices.moto-g30]
+kind = "phone"
+serial = "ABC123"
+adb_port = 5038                               # 5037 = adb of this PC
+
+[sessions.mygame]
+folders = ["/home/me/mygame"]                 # the server knows the session by the folder in which the client was started
+projects = ["mygame"]
+
+[projects.mygame]
+console_folder = "/switch/mygame"
+package = "org.example.mygame"
+sources = ["/home/me/mygame/build"]           # files are sent only from here
+console_files = ["mygame.nro", "romfs/*.bin"] # names below console_folder that may be written; never saves or settings
+phone_files = ["files/data.bin", "obb/*.obb"] # files/ = Android/data/<package>/files, obb/ = Android/obb/<package>

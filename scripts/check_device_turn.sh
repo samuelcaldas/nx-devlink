@@ -9,13 +9,13 @@ accept() { "$tool" "$@" >/dev/null 2>&1 || { echo "FAIL refused: $*"; exit 1; };
 refuse() { ! "$tool" "$@" >/dev/null 2>&1 || { echo "FAIL accepted: $*"; exit 1; }; }
 accept new lite; accept new moto-g30
 refuse new lite; refuse new v2; refuse new "../x"; refuse tablet status
-refuse all start aoe; refuse all status; refuse new tablet start aoe; refuse new; refuse tablet status
+refuse all start blue; refuse all status; refuse new tablet start blue; refuse new; refuse tablet status
 accept all
-accept v2 add fish; accept lite add aoe; accept moto-g30 add fish; accept moto-g30 add aoe
-accept v2 start fish; accept lite start aoe     # two devices at the same time
-accept moto-g30 start fish                      # one session on two devices
-refuse moto-g30 start aoe
-accept moto-g30 "done" fish ok; accept moto-g30 start aoe
-expected=$'v2           *fish\nlite         *aoe\nmoto-g30     *aoe'
+accept v2 add red; accept lite add blue; accept moto-g30 add red; accept moto-g30 add blue
+accept v2 start red; accept lite start blue     # two devices at the same time
+accept moto-g30 start red                      # one session on two devices
+refuse moto-g30 start blue
+accept moto-g30 "done" red ok; accept moto-g30 start blue
+expected=$'v2           *red\nlite         *blue\nmoto-g30     *blue'
 [[ "$("$tool" all)" == "$expected" ]] || { echo "FAIL list:"; "$tool" all; exit 1; }
 echo PASS

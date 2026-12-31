@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Copy files to and from the console through the FTP server of sphaira.
 
-Purpose: send a port's NRO and read its logs without touching the console. sphaira must be on the screen: its FTP
+Purpose: send a project's NRO and read its logs without touching the console. sphaira must be on the screen: its FTP
 server stops as soon as a game opens. Take the console turn first (scripts/console_turn.sh).
 
 Usage:
-  scripts/sphaira_ftp.py --host ADDRESS ls  /switch/PORT
-  scripts/sphaira_ftp.py --host ADDRESS get /switch/PORT/FILE
-  scripts/sphaira_ftp.py --host ADDRESS put LOCAL.nro /switch/PORT/NAME.nro
+  scripts/sphaira_ftp.py --host ADDRESS ls  /switch/PROJECT
+  scripts/sphaira_ftp.py --host ADDRESS get /switch/PROJECT/FILE
+  scripts/sphaira_ftp.py --host ADDRESS put LOCAL.nro /switch/PROJECT/NAME.nro
 
-put writes only .nro files inside /switch/{sims2,aoe2,iamfish}. It first copies the current file to the PC, then sends,
+put writes only .nro files inside the folders that NXDL_PROJECTS names below /switch. It first copies the current file to the PC, then sends,
 reads the file back and compares SHA-256. If the check fails it sends the old file again. It never deletes or renames.
 Without a backup it refuses, so the first copy of a new file goes another way (MTP).
 
-Env: NXDL_FTP_HOST (instead of --host), NXDL_FTP_PORT (default 5000), NXDL_FTP_USER and NXDL_FTP_PASSWORD (only when
+Env: NXDL_PROJECTS (folder names, with commas: mygame,other; needed for put), NXDL_FTP_HOST (instead of --host), NXDL_FTP_PORT (default 5000), NXDL_FTP_USER and NXDL_FTP_PASSWORD (only when
 sphaira has a login set; the default is anonymous).
 Output: outputs/sphaira_ftp/<YYYY-MM-DD_HHMMSS>/ holds what was read, the previous NRO and result.txt.
 """
@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT_FOLDERS = ("sims2", "aoe2", "iamfish")
+PROJECTS = tuple(name.strip() for name in os.environ.get("NXDL_PROJECTS", "").split(",") if name.strip())
 DEFAULT_PORT = 5000
 TIMEOUT_SECONDS = 30
 BLOCK = 256 * 1024
@@ -42,11 +42,13 @@ def digest(data):
 
 
 def check_target(remote):
-    """Refuse every write that is not PORT/NAME.nro."""
+    """Refuse every write that is not PROJECT/NAME.nro."""
+    if not PROJECTS:
+        raise CopyError("refused: set NXDL_PROJECTS to the folder names of your projects below /switch")
     parts = PurePosixPath(remote).parts
-    allowed = len(parts) == 4 and parts[:2] == ("/", "switch") and parts[2] in PORT_FOLDERS
+    allowed = len(parts) == 4 and parts[:2] == ("/", "switch") and parts[2] in PROJECTS
     if not allowed or not parts[3].endswith(".nro") or parts[3] == ".nro":
-        raise CopyError("refused: put writes only /switch/{%s}/NAME.nro, not %s" % (",".join(PORT_FOLDERS), remote))
+        raise CopyError("refused: put writes only /switch/{%s}/NAME.nro, not %s" % (",".join(PROJECTS), remote))
 
 
 def read_remote(ftp, remote):

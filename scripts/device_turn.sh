@@ -8,7 +8,7 @@
 #          Use names like lite or moto-g30, never serial numbers.
 # Env:     DEVICE_TURN_DIR  folder of the queues (default: outputs/device_turn of this repo); CONSOLE_TURN_DIR for v2
 # Output:  outputs/device_turn/DEVICE/{queue.txt,history.log}; exit 1 when a turn is refused: join your next command with "&&".
-# Example: scripts/device_turn.sh lite start aoe && echo "my turn"        Test: scripts/check_device_turn.sh
+# Example: scripts/device_turn.sh lite start blue && echo "my turn"        Test: scripts/check_device_turn.sh
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

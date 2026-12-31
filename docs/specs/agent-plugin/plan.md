@@ -6,7 +6,7 @@
 - `.claude-plugin/marketplace.json` (repository root) → `plugin/` with `.claude-plugin/plugin.json`, `.mcp.json`, `skills/`, `server/`.
 - `plugin/server/`: locked Python project, started with `uv run --locked --project "${CLAUDE_PLUGIN_ROOT}/server"`, which keeps the folder of the client.
   Modules: `configuration`, `guard` (turn, lock, paths, journal), `console`, `phone`, `jobs`, `server`.
-- Private configuration `~/.config/nx-devlink/devices.toml` (mode 600): repository path, devices, sessions (project folders, ports), ports (console folder,
+- Private configuration `~/.config/nx-devlink/devices.toml` (mode 600): repository path, devices, sessions (folders, projects), projects (console folder,
   Android package, build folders, writable names). Example: `plugin/server/devices.example.toml`.
 - Queue: the files of `scripts/console_turn.sh`. **Operation lock**: `operation.lock` beside each queue. The server takes it before it reads the turn and holds it to
   the end of the action, a job until its last check. `console_turn.sh done` needs the same lock and refuses while an action runs. Order: operation, then queue.

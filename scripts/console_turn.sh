@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # console_turn.sh: whose turn it is on the one shared test console.
 #
-# Purpose: several sessions test ports on the same console; only the holder of the turn may use it (USB agent, buttons, SD card).
+# Purpose: several sessions test programs on the same console; only the holder of the turn may use it (USB agent, buttons, SD card).
 # Usage:   console_turn.sh status | start NAME | done NAME "RESULT" | add NAME
 #          start fails (exit 1) unless NAME is first in the queue and not testing yet; done fails unless NAME is testing,
 #          and hands the turn to the next name; add puts NAME at the end, once.
@@ -10,7 +10,7 @@
 # Env:     CONSOLE_TURN_DIR  state folder (default: outputs/console_turn of this repo)
 # Output:  queue.txt (names in order; "*" before the first one = testing now), history.log
 #          queue.txt is the only state and is replaced in one rename, so an interrupted command never loses a turn.
-# Example: scripts/console_turn.sh start fish; scripts/console_turn.sh done fish "boots, 30 FPS, no crash"
+# Example: scripts/console_turn.sh start red; scripts/console_turn.sh done red "boots, 30 FPS, no crash"
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

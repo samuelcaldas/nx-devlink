@@ -23,16 +23,20 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 - Use the console and the phone while they hang on a Windows laptop: `scripts/remote_usb/remote_usb.py watch` with `NXDL_USB_HOST`
   ([guide](docs/remote-devices.md); logs in `outputs/remote_usb/`; tests: `scripts/check_remote_usb.py --virtual`,
   `pwsh -NoProfile -File scripts/check_laptop_setup.ps1`).
+- Plugin for agents (MCP tools and a skill for shared devices): [plugin/README.md](plugin/README.md); private configuration `~/.config/nx-devlink/devices.toml`;
+  tests: `cd plugin/server && uv run --locked python -m unittest discover -s tests`.
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
 ## Environment
 - `NXDL_DOCKER_CONTEXT` (default `docker-dev`), `NXDL_TOKEN_FILE` (token for TCP).
 - `NXDL_USB_HOST`: VPN name of the computer that shares its USB devices.
+- `NXDL_PROJECTS`: folder names below `/switch`, with commas, for `sphaira_ftp.py put` and for the kit's `projects.txt`.
 - `NXDL_FTP_HOST`, `NXDL_FTP_PORT` (default 5000), `NXDL_FTP_USER`, `NXDL_FTP_PASSWORD`: sphaira's FTP server.
 
 ## Rules
 - Generate assets and icons with Codex, never by hand. The launcher icon is `spikes/phase0/launcher/icon.jpg`; the build checks that the NROs hold it.
-- No game names, paths or markers in the core. They belong to the `nxdev.toml` of each port.
+- The tool serves any developer and any project (owner, 2026-12-31): no name, path or marker of a concrete game or project anywhere in this repository,
+  tests, examples and docs included. Use `mygame`. Projects are named in private configuration: `NXDL_PROJECTS`, `projects.txt` on the card, `devices.toml`.
 - This repository is public (`samuelcaldas/nx-devlink`): notes about the owner's PC, sessions or network go to `local/`.
 - Never publish builds, or copy anything to a console, without the owner's OK.
 - Never commit tokens, keys, firmware, `.nro`, console serial numbers or LAN addresses.

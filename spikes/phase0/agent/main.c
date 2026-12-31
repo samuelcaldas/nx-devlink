@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "agent.h"
+#include "file_policy.h"
 #include "spike.h"
 
 #define INNER_HEAP_BYTES 0x80000
@@ -63,10 +64,24 @@ static void read_transport(char *transport, size_t capacity)
         fclose(file);
 }
 
+static void load_projects(void)
+{
+    static char text[POLICY_PROJECT_LIMIT * (POLICY_NAME_CAPACITY + 2) + 1];
+    FILE *file = fopen(PROJECTS_PATH, "r");
+    if (file == NULL) {
+        spike_log("PROJECTS none: projects.txt is absent");
+        return;
+    }
+    text[fread(text, 1, sizeof text - 1, file)] = '\0';
+    fclose(file);
+    file_policy_set_projects(text);
+}
+
 int main(void)
 {
     char transport[8];
     spike_log_open("agent");
+    load_projects();
     spike_log_process();
     read_transport(transport, sizeof transport);
     Result rc = ipc_server_start();

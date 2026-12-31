@@ -1,12 +1,17 @@
 #include "file_policy.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
-static const char *const PORT_FOLDERS[] = {"/switch/sims2/", "/switch/aoe2/", "/switch/iamfish/"};
+#define FOLDER_CAPACITY (sizeof "/switch//" + POLICY_NAME_CAPACITY)
+
+static char project_folders[POLICY_PROJECT_LIMIT][FOLDER_CAPACITY];
+static size_t project_count;
+#define KIT_NAME "nx-devlink-spike"
 static const char *const REPORT_FOLDERS[] = {
     "/switch/nx-devlink-spike/logs/", "/atmosphere/crash_reports/", "/atmosphere/fatal_reports/",
     "/atmosphere/fatal_errors/", "/atmosphere/erpt_reports/",
@@ -16,7 +21,7 @@ static const char *const KIT_FILES[] = {
     "/switch/nx-devlink-spike/launcher.nro",
     "/switch/nx-devlink-spike/victim.nro",
 };
-static const char *const PORT_TEXT[] = {".log", ".txt", ".ini", ".json", ".csv"};
+static const char *const PROJECT_TEXT[] = {".log", ".txt", ".ini", ".json", ".csv"};
 
 /* Printable ASCII without the characters FAT or the fs service treat specially, and no part that is empty, starts
  * with "." or ends with "." or a space. */
@@ -45,6 +50,33 @@ static bool path_valid(const char *path)
     }
 }
 
+static bool name_valid(const char *name, size_t length)
+{
+    return length <= POLICY_NAME_CAPACITY && part_valid(name, length) && memchr(name, '/', length) == NULL &&
+           !(length == strlen(KIT_NAME) && strncasecmp(name, KIT_NAME, length) == 0);
+}
+
+void file_policy_set_projects(const char *text)
+{
+    project_count = 0;
+    while (*text != '\0' && project_count < POLICY_PROJECT_LIMIT) {
+        size_t length = strcspn(text, "\r\n");
+        if (name_valid(text, length))
+            snprintf(project_folders[project_count++], FOLDER_CAPACITY, "/switch/%.*s/", (int)length, text);
+        text += length;
+        text += strspn(text, "\r\n");
+    }
+}
+
+static bool in_project(const char *path)
+{
+    for (size_t index = 0; index < project_count; index++) {
+        if (strncasecmp(path, project_folders[index], strlen(project_folders[index])) == 0)
+            return true;
+    }
+    return false;
+}
+
 static bool in_folder(const char *path, const char *const *folders, size_t count)
 {
     for (size_t index = 0; index < count; index++) {
@@ -62,8 +94,8 @@ static bool has_extension(const char *path, const char *extension)
 
 static bool has_text_extension(const char *path)
 {
-    for (size_t index = 0; index < COUNT(PORT_TEXT); index++) {
-        if (has_extension(path, PORT_TEXT[index]))
+    for (size_t index = 0; index < COUNT(PROJECT_TEXT); index++) {
+        if (has_extension(path, PROJECT_TEXT[index]))
             return true;
     }
     return false;
@@ -82,7 +114,7 @@ bool file_policy_may_write(const char *path)
 {
     if (!path_valid(path))
         return false;
-    return is_kit_file(path) || (in_folder(path, PORT_FOLDERS, COUNT(PORT_FOLDERS)) && has_extension(path, ".nro"));
+    return is_kit_file(path) || (in_project(path) && has_extension(path, ".nro"));
 }
 
 bool file_policy_may_read(const char *path)
@@ -90,7 +122,7 @@ bool file_policy_may_read(const char *path)
     if (!path_valid(path))
         return false;
     return in_folder(path, REPORT_FOLDERS, COUNT(REPORT_FOLDERS)) ||
-           (in_folder(path, PORT_FOLDERS, COUNT(PORT_FOLDERS)) && has_text_extension(path));
+           (in_project(path) && has_text_extension(path));
 }
 
 bool file_policy_may_list(const char *path)
@@ -100,5 +132,5 @@ bool file_policy_may_list(const char *path)
         return false;
     strcpy(folder, path);
     strcat(folder, "/");
-    return in_folder(folder, PORT_FOLDERS, COUNT(PORT_FOLDERS)) || in_folder(folder, REPORT_FOLDERS, COUNT(REPORT_FOLDERS));
+    return in_project(folder) || in_folder(folder, REPORT_FOLDERS, COUNT(REPORT_FOLDERS));
 }

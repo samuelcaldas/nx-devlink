@@ -1,0 +1,13 @@
+{
+  "name": "nx-devlink",
+  "description": "Tools for testing projects on shared consoles and phones",
+  "owner": { "name": "Samuel Caldas" },
+  "plugins": [
+    {
+      "name": "device-testing",
+      "description": "Take turns on shared test consoles and phones, take pictures, send input and files, install and read logs, without handling addresses.",
+      "source": "./plugin",
+      "category": "development"
+    }
+  ]
+}

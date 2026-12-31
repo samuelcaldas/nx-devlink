@@ -47,7 +47,7 @@ class FileTransfer(unittest.TestCase):
     def test_policy_and_transfer(self):
         with tempfile.TemporaryDirectory() as folder:
             program = Path(folder) / "files_test"
-            (Path(folder) / "card/switch/aoe2").mkdir(parents=True)
+            (Path(folder) / "card/switch/mygame").mkdir(parents=True)
             subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
                             "-DSTUB_SHA256", f'-DFILE_ROOT="{folder}/card"', f"-I{SPIKE / 'tests/stub'}",
                             f"-I{SPIKE / 'common'}", f"-I{SPIKE / 'agent'}", str(SPIKE / "tests/files_test.c"),
@@ -124,11 +124,11 @@ class ClientBehaviour(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "game.nro"
             source.write_bytes(data)
-            report = spike.push(client, source, "/switch/aoe2/game.nro")
-        self.assertEqual((bytes(card.content), card.path), (data, "/switch/aoe2/game.nro"))
+            report = spike.push(client, source, "/switch/mygame/game.nro")
+        self.assertEqual((bytes(card.content), card.path), (data, "/switch/mygame/game.nro"))
         self.assertEqual(card.commit, struct.pack("<Q", len(data)) + hashlib.sha256(data).digest())
         self.assertEqual(report["sha256"], hashlib.sha256(data).hexdigest())
-        self.assertEqual(spike.pull(client, "/switch/aoe2/a.log"), data)
+        self.assertEqual(spike.pull(client, "/switch/mygame/a.log"), data)
 
     def test_refused_file_is_explained(self):
         client = self.client(lambda f: packed(link.Frame(link.FILE_ERROR, f.sequence, struct.pack("<I", 1))))

@@ -41,6 +41,7 @@ main() {
     make_folder atmosphere/contents/00FF00004E58444C
     make_folder switch/nx-devlink-spike
     install_file switch/nx-devlink-spike/token.txt
+    [ ! -f "$kit/switch/nx-devlink-spike/projects.txt" ] || install_file switch/nx-devlink-spike/projects.txt
     install_file switch/nx-devlink-spike/launcher.nro
     install_file switch/nx-devlink-spike/victim.nro
     install_file atmosphere/contents/00FF00004E58444C/exefs.nsp

@@ -4,12 +4,13 @@
 
 #include <switch.h>
 
-#define SPIKE_VERSION "phase0-4"
+#define SPIKE_VERSION "phase0-5"
 #define AGENT_PROGRAM_ID 0x00FF00004E58444CULL
 #define SPIKE_FOLDER "sdmc:/switch/nx-devlink-spike"
 #define LAUNCHER_PATH SPIKE_FOLDER "/launcher.nro"
 #define VICTIM_PATH SPIKE_FOLDER "/victim.nro"
 #define TOKEN_PATH SPIKE_FOLDER "/token.txt"
+#define PROJECTS_PATH SPIKE_FOLDER "/projects.txt"
 #define TRANSPORT_PATH SPIKE_FOLDER "/transport.txt"
 #define AGENT_PATH "sdmc:/atmosphere/contents/00FF00004E58444C/exefs.nsp"
 #define AGENT_PREVIOUS_PATH AGENT_PATH ".nxdl-previous"

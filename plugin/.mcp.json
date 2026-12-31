@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devices": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--locked", "--project", "${CLAUDE_PLUGIN_ROOT}/server", "nxdl-devices"]
+    }
+  }
+}

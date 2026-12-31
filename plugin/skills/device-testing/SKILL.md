@@ -1,0 +1,36 @@
+---
+name: device-testing
+description: Use when a build must be tested, installed, watched or measured on a real console (Nintendo Switch with the nx-devlink agent) or Android phone that several agent sessions share, or when somebody asks which devices are free, whose turn it is, or for a picture of a device.
+---
+
+# Testing on shared devices
+
+Use the tools of the MCP server `devices`. Do not use `adb`, `curl`, `spike.py` or addresses by hand: the server knows how to reach each device, and refuses what
+could harm it. Its texts say what to do next; follow them.
+
+## Order
+1. Prepare everything first: build, files, steps, what you want to learn. A device you hold keeps others waiting.
+2. `devices`: see who tests what. Several devices may be yours at the same time.
+3. `turn` with `start`. Not first? `turn` with `join`, then do other work.
+4. `picture`. Know what is on the screen before you touch anything.
+5. Test: `send_file` or `install_app`, then `job` until it is done; `press` or `touch`; `app` with `log`; `fetch_file` for logs of a console game.
+6. Leave the device ready for the next one: game closed, console on the homebrew menu, no test arguments left behind.
+7. `turn` with `done` and one line: what was tested, the build's hash, the result, what is not proved.
+
+## Rules that the server cannot check
+- **Look before you confirm.** Before A, OK or a tap on a button, read the latest picture. The menus hold the owner's games and saves. Never confirm a dialog that
+  deletes, formats, updates the system, uninstalls or overwrites a save.
+- Stay in your own game. Do not open the shop, settings, accounts or other people's apps.
+- A console game must be closed before its files are replaced, and data files need sphaira on the screen.
+- Report what you saw, with the picture's path. A copy is done when `job` says `done`, not when `send_file` returns.
+- Speed on a warm phone is not the game's speed: note `battery_celsius` from `facts`, start at 35 or less.
+
+## When something fails
+| The tool says | Do |
+|---|---|
+| does not hold the turn | `turn` start or join; nothing was sent |
+| agent does not answer, 0 consoles, adb not found | wait a minute, try once more; then tell the owner which device is away and work on something else |
+| INCOMPLETE FILES | send that file again before the game is opened |
+| the APK is refused (signature, version) | stop and ask the owner; removing an app deletes its data |
+| not on the list of files | the owner adds the name to the private configuration; do not look for a way around it |
+| the connection broke during input | `picture` first; the last step may have arrived |

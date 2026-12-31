@@ -9,30 +9,40 @@
 #include "files.h"
 
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #condition); exit(1); } } while (0)
-#define NRO "/switch/aoe2/game.nro"
+#define NRO "/switch/mygame/game.nro"
 
 static u8 buffer[4096];
 
+static void test_projects(void)
+{
+    CHECK(!file_policy_may_write(NRO) && !file_policy_may_list("/switch/mygame"));
+    file_policy_set_projects("..\n/\na/b\n.x\nnx-devlink-spike\nNX-devlink-spike\n\n");
+    CHECK(!file_policy_may_write("/switch/a/b.nro") && !file_policy_may_read("/switch/nx-devlink-spike/token.txt"));
+    file_policy_set_projects("mygame\r\nsecond\n\nthird");
+    CHECK(!file_policy_may_write("/switch/nx-devlink-spike/projects.txt"));
+}
+
 static void test_policy(void)
 {
-    static const char *const WRITE[] = {NRO, "/switch/SIMS2/sims2_m3.NRO", "/switch/iamfish/iamfish.nro",
+    test_projects();
+    static const char *const WRITE[] = {NRO, "/switch/SECOND/second_m3.NRO", "/switch/third/third.nro",
         "/switch/nx-devlink-spike/launcher.nro", "/atmosphere/contents/00FF00004E58444C/exefs.nsp"};
-    static const char *const NO_WRITE[] = {"", "/", "switch/aoe2/game.nro", "/switch/aoe2/../sims2x/a.nro", "/switch/aoe2/./a.nro",
-        "/switch/aoe2//a.nro", "/switch/aoe2\\a.nro", "/switch/aoe2/a.nro.", "/switch/aoe2/a.nro ", "/switch/aoe2/.nro",
-        "/switch/aoe2/sims2.ini", "/switch/sims2/userdata/save.package", "/switch/other/a.nro", "/switch/a.nro", "/hbmenu.nro",
-        "/switch/aoe2x/a.nro", "/switch/nx-devlink-spike/token.txt", "/atmosphere/contents/0100000000001000/exefs.nsp",
-        "/atmosphere/contents/00FF00004E58444C/flags/boot2.flag", "/switch/aoe2/a:b.nro", "/switch/aoe2/a\n.nro"};
-    static const char *const READ[] = {"/switch/aoe2/logs/a.log", "/switch/sims2/userdata/sims2.log", "/switch/sims2/sims2.ini",
+    static const char *const NO_WRITE[] = {"", "/", "switch/mygame/game.nro", "/switch/mygame/../secondx/a.nro", "/switch/mygame/./a.nro",
+        "/switch/mygame//a.nro", "/switch/mygame\\a.nro", "/switch/mygame/a.nro.", "/switch/mygame/a.nro ", "/switch/mygame/.nro",
+        "/switch/mygame/second.ini", "/switch/second/userdata/save.package", "/switch/other/a.nro", "/switch/a.nro", "/hbmenu.nro",
+        "/switch/mygamex/a.nro", "/switch/nx-devlink-spike/token.txt", "/atmosphere/contents/0100000000001000/exefs.nsp",
+        "/atmosphere/contents/00FF00004E58444C/flags/boot2.flag", "/switch/mygame/a:b.nro", "/switch/mygame/a\n.nro"};
+    static const char *const READ[] = {"/switch/mygame/logs/a.log", "/switch/second/userdata/second.log", "/switch/second/second.ini",
         "/atmosphere/crash_reports/1.log", "/atmosphere/erpt_reports/x", "/switch/nx-devlink-spike/logs/agent.log"};
     static const char *const NO_READ[] = {"/switch/nx-devlink-spike/token.txt", "/switch/prod.keys", "/Nintendo/x.txt",
-        "/switch/sims2/userdata/save.package", "/switch/aoe2/../prod.keys", "/switch/aoe2/../../a.txt",
+        "/switch/second/userdata/save.package", "/switch/mygame/../prod.keys", "/switch/mygame/../../a.txt",
         "/atmosphere/config/system_settings.ini", "/switch/nx-devlink-spike/logs/../token.txt"};
     for (size_t i = 0; i < sizeof WRITE / sizeof *WRITE; i++) CHECK(file_policy_may_write(WRITE[i]));
     for (size_t i = 0; i < sizeof NO_WRITE / sizeof *NO_WRITE; i++) CHECK(!file_policy_may_write(NO_WRITE[i]));
     for (size_t i = 0; i < sizeof READ / sizeof *READ; i++) CHECK(file_policy_may_read(READ[i]));
     for (size_t i = 0; i < sizeof NO_READ / sizeof *NO_READ; i++) CHECK(!file_policy_may_read(NO_READ[i]));
-    CHECK(file_policy_may_list("/switch/aoe2") && file_policy_may_list("/atmosphere/crash_reports"));
-    CHECK(!file_policy_may_list("/") && !file_policy_may_list("/switch") && !file_policy_may_list("/switch/aoe2/.."));
+    CHECK(file_policy_may_list("/switch/mygame") && file_policy_may_list("/atmosphere/crash_reports"));
+    CHECK(!file_policy_may_list("/") && !file_policy_may_list("/switch") && !file_policy_may_list("/switch/mygame/.."));
 }
 
 static void expect_file(const char *name, const char *content)
@@ -97,16 +107,16 @@ static void test_blocked_replace(void)
 static void test_read_and_list(void)
 {
     u32 size = 99;
-    FILE *file = fopen(FILE_ROOT "/switch/aoe2/a.log", "wb");
+    FILE *file = fopen(FILE_ROOT "/switch/mygame/a.log", "wb");
     CHECK(file != NULL && fputs("0123456789", file) >= 0 && fclose(file) == 0);
-    CHECK(files_read("/switch/aoe2/a.log", 4, buffer, 3, &size) == FILE_OK && size == 3 && memcmp(buffer, "456", 3) == 0);
-    CHECK(files_read("/switch/aoe2/a.log", 10, buffer, 3, &size) == FILE_OK && size == 0);
-    CHECK(files_read("/switch/aoe2/none.log", 0, buffer, 3, &size) == FILE_IO);
+    CHECK(files_read("/switch/mygame/a.log", 4, buffer, 3, &size) == FILE_OK && size == 3 && memcmp(buffer, "456", 3) == 0);
+    CHECK(files_read("/switch/mygame/a.log", 10, buffer, 3, &size) == FILE_OK && size == 0);
+    CHECK(files_read("/switch/mygame/none.log", 0, buffer, 3, &size) == FILE_IO);
     CHECK(files_read(NRO, 0, buffer, 3, &size) == FILE_REFUSED);
-    CHECK(files_list("/switch/aoe2", (char *)buffer, sizeof buffer - 1, &size) == FILE_OK);
+    CHECK(files_list("/switch/mygame", (char *)buffer, sizeof buffer - 1, &size) == FILE_OK);
     buffer[size] = '\0';
     CHECK(strstr((char *)buffer, "f 10 a.log\n") != NULL && strstr((char *)buffer, "f 5 game.nro\n") != NULL);
-    CHECK(files_list("/switch/aoe2", (char *)buffer, 12, &size) == FILE_OK && size <= 12);
+    CHECK(files_list("/switch/mygame", (char *)buffer, 12, &size) == FILE_OK && size <= 12);
 }
 
 int main(void)

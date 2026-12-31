@@ -14,7 +14,7 @@ Usage:
     spike.py (--tcp HOST | --usb) pull /switch/PORT/NAME.log
     spike.py (--tcp HOST | --usb) ls /switch/PORT
 
-The agent writes only .nro files of the registered ports (and its own kit), checks the SHA-256 on the card before the
+The agent writes only .nro files of the listed projects (and its own kit), checks the SHA-256 on the card before the
 swap and keeps the old file as NAME.nro.nxdl-previous. It reads only logs, settings and Atmosphere reports
 (common/file_policy.c holds the lists).
 

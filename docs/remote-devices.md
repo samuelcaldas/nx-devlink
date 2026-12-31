@@ -26,7 +26,7 @@ scripts/remote_usb/remote_usb.py status
 Then everything works as usual: `spike.py --usb`, `adb`, the [keeper](keep-awake.md) (start it again; it does not survive a restart of the PC).
 
 ### Files for the console's card
-- One `.nro` of a registered port: `spike.py --usb push` goes over USB.
+- One `.nro` of a listed project: `spike.py --usb push` goes over USB.
 - Everything else goes to sphaira's FTP, through a tunnel over the laptop. Laptop and console must be in the same local network:
 ```
 ssh -N -D 127.0.0.1:1080 -i ~/.ssh/nxdl_laptop -o IdentitiesOnly=yes USER@$NXDL_USB_HOST &

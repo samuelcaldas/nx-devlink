@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Send a build to a Nintendo Switch, start it with full memory, follow its log live and collect its crashes, from the PC
-and without touching the console. Made for homebrew ports of any kind; no game code lives here.
+and without touching the console. Made for any homebrew project, a port or your own program; no game code lives here.
 
 **Status: phase 0.** Only an experimental kit exists. It answers four questions that decide the design
 ([spec](docs/specs/devlink-core/spec.md)). It has run on one console, over USB

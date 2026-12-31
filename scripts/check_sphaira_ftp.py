@@ -9,7 +9,7 @@ from pathlib import Path
 
 import sphaira_ftp as S
 
-TARGET = "/switch/sims2/my game.nro"
+TARGET = "/switch/mygame/my game.nro"
 OLD, NEW = b"\0" * 16 + b"NRO0old", b"\0" * 16 + b"NRO0new"
 
 
@@ -43,8 +43,11 @@ def refuses(action):
 
 
 def main():
-    for bad in ("/switch/sims2/sims2.ini", "/switch/other/a.nro", "/switch/sims2/../a.nro", "/atmosphere/a.nro",
-                "/switch/sims2/x/a.nro", "switch/sims2/a.nro", "/switch/sims2/.nro"):
+    S.PROJECTS = ()
+    assert "NXDL_PROJECTS" in refuses(lambda: S.check_target(TARGET))
+    S.PROJECTS = ("mygame",)
+    for bad in ("/switch/mygame/mygame.ini", "/switch/other/a.nro", "/switch/mygame/../a.nro", "/atmosphere/a.nro",
+                "/switch/mygame/x/a.nro", "switch/mygame/a.nro", "/switch/mygame/.nro"):
         refuses(lambda: S.check_target(bad))
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)

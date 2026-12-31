@@ -11,10 +11,10 @@ Tool: [`scripts/sphaira_ftp.py`](../scripts/sphaira_ftp.py). Test: `python3 scri
 4. Address: in the console's Internet settings. The router may change it. Do not commit it: put it in the environment.
 
 ```sh
-export NXDL_FTP_HOST=<console address>
-scripts/sphaira_ftp.py ls  /switch/PORT
-scripts/sphaira_ftp.py put build/game.nro /switch/PORT/game.nro
-scripts/sphaira_ftp.py get /switch/PORT/game.log
+export NXDL_FTP_HOST=<console address> NXDL_PROJECTS=<folder of your project>
+scripts/sphaira_ftp.py ls  /switch/PROJECT
+scripts/sphaira_ftp.py put build/game.nro /switch/PROJECT/game.nro
+scripts/sphaira_ftp.py get /switch/PROJECT/game.log
 ```
 
 Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
@@ -28,7 +28,7 @@ Results, what was read and the previous NRO go to `outputs/sphaira_ftp/<date>/`.
 4. `scripts/console_turn.sh done NAME "RESULT"`.
 
 ## Rules
-- `put` accepts only `.nro` files in the folders of the registered ports. Do not send settings, saves or game data.
+- `put` accepts only `.nro` files in the folders named in `NXDL_PROJECTS` (names below `/switch`, with commas). Do not send settings, saves or game data.
 - The tool never deletes or renames. Do not do it by hand with another FTP client either, unless the owner asks.
 - FTP has no encryption, and without a login anyone on the network can write to the card. Use it only on a network you
   trust, and never open the port to the internet.
