@@ -40,6 +40,7 @@ ALL_PROXY=socks5h://127.0.0.1:1080 curl --speed-limit 1 --speed-time 120 -T FILE
 | Sign | Do |
 |---|---|
 | `no answer` | laptop asleep, Tailscale off, or the setup did not end with READY |
+| `adb push` hangs | phone attached over USB/IP: see [phones](#phones-use-the-laptops-adb) |
 | `attach failed` | a Windows program holds the device: step 4 above, then replug |
 | `more than one is present` | unplug one of the two, or the one attached to this PC |
 | console not offered | the agent does not run, or the console is in MTP mode |
@@ -49,6 +50,13 @@ ALL_PROXY=socks5h://127.0.0.1:1080 curl --speed-limit 1 --speed-time 120 -T FILE
 PC: `systemctl --user stop nxdl-remote-usb; scripts/remote_usb/remote_usb.py detach`. Laptop, in PowerShell:
 `powershell -ExecutionPolicy Bypass -File $env:TEMP\laptop_setup.ps1 -Undo`. It takes back only what the script did.
 
-## Second way
-If USB sharing fails, the tunnel also carries the other connections: `ssh -N -L 5038:127.0.0.1:5037 ...` and `adb -H 127.0.0.1 -P 5038 devices` for the phone
-(adb must run on the laptop); `-L 28280:CONSOLE:28280` and `spike.py --tcp 127.0.0.1` for the console (agent started with Y). Not tried yet.
+## Phones: use the laptop's adb
+Over USB/IP `adb devices` and short commands work, but a 20 MB `adb push` stalled and dropped the phone (Moto G30, 50 ms). Leave phones on the laptop
+and use its adb server through SSH:
+```
+ssh -L 127.0.0.1:5038:127.0.0.1:5037 USER@$NXDL_USB_HOST 'adb nodaemon server'      # as a user service; give adb's full path if needed
+ANDROID_ADB_SERVER_PORT=5038 adb devices
+```
+The phone asks once to trust the laptop. Measured: 40 MB in 3.4 s, same checksum. Start `remote_usb.py watch` with `--allow FILE`, a list that holds only
+the console, or the PC takes the phone away from the laptop. This needs a login on the laptop that may run commands, not the tunnel key.
+For a console over the network (agent started with Y): `-L 28280:CONSOLE:28280` and `spike.py --tcp 127.0.0.1`. Not tried yet.
