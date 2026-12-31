@@ -12,7 +12,8 @@ The console and the test phone hang on a Windows laptop; this PC uses them throu
 4. Close programs that hold the devices: Android Studio, `adb` (`adb kill-server` on the laptop), phone or console file managers.
 
 ## At the devices, each time
-1. Laptop: plugged in, sleep off while the tests run.
+1. Laptop: plugged in, lid open. When the PC may log in by SSH, `scripts/remote_usb/laptop_awake.ps1` keeps it awake without changing a setting (usage in its
+   header); otherwise turn sleep off while the tests run.
 2. Console: cable to the laptop, open the nx-devlink launcher, press X (USB) or Y (USB and network), then open sphaira.
 3. Phone: cable, unlock the screen. It may ask again whether it trusts this computer: allow it.
 
