@@ -57,20 +57,29 @@ class Decisions(unittest.TestCase):
         self.assertEqual(computer.attached(), [HELD])
 
     def test_attaches_only_allowed_devices(self):
-        stale, wanted, notes = remote_usb.plan(usbip.parse_remote(REMOTE), [], ALLOWED, [])
-        self.assertEqual((stale, wanted, notes), ([], [CONSOLE], []))
+        self.assertEqual(remote_usb.plan(usbip.parse_remote(REMOTE), [], ALLOWED, []), ([CONSOLE], []))
 
     def test_a_held_device_stays(self):
-        self.assertEqual(remote_usb.plan([], [HELD], ALLOWED, ["057e:3000"]), ([], [], []))
+        self.assertEqual(remote_usb.plan([], [HELD], ALLOWED, ["057e:3000"]), ([], []))
 
-    def test_a_held_device_that_is_offered_again_is_dead(self):
-        stale, wanted, _ = remote_usb.plan([CONSOLE], [HELD], ALLOWED, ["057e:3000"])
-        self.assertEqual((stale, wanted), ([HELD], [CONSOLE]))
+    def test_a_held_device_stays_when_windows_still_offers_it(self):
+        self.assertEqual(remote_usb.plan([CONSOLE], [HELD], ALLOWED, ["057e:3000"]), ([], []))
+
+    def test_waits_while_a_new_device_settles(self):
+        answers = [usbip.UsbipError("usbip: error: list imported devices"), PORTS]
+
+        def run(_):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        usbip.PORT_WAIT_SECONDS = 0
+        self.assertEqual(usbip.Computer("laptop", run=run).attached(), [HELD])
 
     def test_refuses_two_of_a_kind(self):
         twin = usbip.RemoteDevice("1-5", "057e:3000")
-        self.assertEqual(remote_usb.plan([CONSOLE, twin], [], ALLOWED, [])[1], [])
-        self.assertEqual(remote_usb.plan([CONSOLE], [], ALLOWED, ["057e:3000"])[1], [], "one is attached to this PC")
+        self.assertEqual(remote_usb.plan([CONSOLE, twin], [], ALLOWED, [])[0], [])
+        self.assertEqual(remote_usb.plan([CONSOLE], [], ALLOWED, ["057e:3000"])[0], [], "one is attached to this PC")
 
     def test_refuses_names_that_could_be_options_or_commands(self):
         for name in ("", "-x", "a b", "a;reboot", "$(x)"):

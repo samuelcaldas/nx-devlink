@@ -17,8 +17,8 @@ Environment of the PC: `NXDL_USB_HOST` (VPN name or address of the laptop).
 - **USB/IP first**: both devices keep their normal tools; one mechanism instead of one per device. Decision record: [ADR 0005](../../adr/0005-remote-usb.md).
 - **Policies by hardware id**, not `bind` by port: they hold on every USB port and after a replug.
 - **`watch` is a loop** that compares the remote list with the attached ports every 5 seconds and attaches what is missing. USB/IP has no event for it.
-- **Dead connections**: a device in use is not offered to others. One that is offered while the PC holds it is dead: it is detached and attached again.
-  After 6 rounds without an answer the PC gives its side up.
+- **Dead connections**: the kernel drops a port when the other side closes. After 6 rounds without an answer the PC gives its side up and attaches
+  again later. usbipd-win goes on offering a device in use (seen on Windows Server 2019), so an offer says nothing about our connection.
 - **Never `bind --force`** and no program of the laptop is ended: a device held by a Windows program is reported.
 - **Fallback**: SSH to the laptop, then `adb` through a tunnel, and the agent over the network (mode Y) through a tunnel to the console.
 
@@ -26,6 +26,15 @@ Environment of the PC: `NXDL_USB_HOST` (VPN name or address of the laptop).
 1. Parser and allowlist with tests. 2. `attach`, `detach`, `status`, `watch`. 3. Loopback test with a virtual device. 4. Laptop script, dry run, undo, test with
 simulated Windows commands (`scripts/check_laptop_setup.ps1`). 5. Guide, index, `CLAUDE.md`. Done 2026-12-31.
 6. With the laptop: the acceptance criteria marked (L).
+
+## Results, 2026-12-31
+Windows Server 2019 virtual machine on this PC, usbipd-win 5.3.0, two emulated USB devices (serial, disk), no Tailscale (`-Interface`):
+- Setup from the signed package, firewall rule, policies and undo work; the installer's rule was closed and restored, the program is gone after undo.
+- Serial data arrives; 120 MB from the disk with the right checksum at 58 MB/s.
+- Unplugged and plugged into another port: attached again by itself within seconds. Sudden loss of the connection: back 7 seconds after its return.
+- With 50 ms of added delay (like a relayed VPN): 1.7 MB/s, and an attach takes up to 7 seconds. A package of 1 GB would need about 10 minutes.
+
+Not proved: the real console and phone, Tailscale's interface, winget, a third computer that is refused, the SSH option.
 
 ## Review
 Codex, 2026-12-31, 3 blockers, 10 important, 2 minor. Taken over: 1 and 2 (installer's rule closed first, own rule only for the PC on the Tailscale

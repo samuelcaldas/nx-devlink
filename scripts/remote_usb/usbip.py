@@ -4,10 +4,14 @@ from __future__ import annotations
 import re
 import shlex
 import subprocess
+import time
 from dataclasses import dataclass
 
 DEFAULT_PORT = 3240
 TIMEOUT_SECONDS = 20
+PORT_TRIES = 4
+PORT_WAIT_SECONDS = 1.0
+SETTLING = ("list imported devices", "open vhci_driver")
 HOST_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]*$")
 BUS_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]*$")
 REMOTE_LINE = re.compile(r"^\s*(?P<bus>[A-Za-z0-9.-]+): .*\((?P<id>[0-9a-f]{4}:[0-9a-f]{4})\)\s*$")
@@ -84,14 +88,25 @@ class Computer:
         return parse_remote(self._usbip("list", f"--remote={self.host}"))
 
     def attached(self) -> list[AttachedDevice]:
-        everything = parse_attached(self._run(["usbip", "port"]))
+        everything = parse_attached(self._patiently(["usbip", "port"]))
         return [device for device in everything if device.host == self.host and device.tcp_port == self.tcp_port]
+
+    def _patiently(self, arguments: list[str]) -> str:
+        """The kernel's list of ports cannot be read for a moment while a new device settles."""
+        for _ in range(PORT_TRIES - 1):
+            try:
+                return self._run(arguments)
+            except UsbipError as error:
+                if not any(text in str(error) for text in SETTLING):
+                    raise
+                time.sleep(PORT_WAIT_SECONDS)
+        return self._run(arguments)
 
     def attach(self, device: RemoteDevice) -> None:
         if not BUS_PATTERN.match(device.bus):
             raise ValueError(f"bad bus id: {device.bus!r}")
         kind = "device" if device.bus.startswith(VIRTUAL_PREFIX) else "busid"
-        self._usbip("attach", f"--remote={self.host}", f"--{kind}={device.bus}")
+        self._patiently(["usbip", "--tcp-port", str(self.tcp_port), "attach", f"--remote={self.host}", f"--{kind}={device.bus}"])
 
     def detach(self, device: AttachedDevice) -> None:
         self._run(["usbip", "detach", f"--port={device.port}"])

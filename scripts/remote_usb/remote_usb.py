@@ -46,25 +46,19 @@ def local_ids() -> list[str]:
     return [line.split()[5] for line in text.splitlines() if len(line.split()) > 5]
 
 
-def plan(shared: list, attached: list, allowed: dict[str, str], local: list[str]) -> tuple[list, list, list[str]]:
-    """What to detach, what to attach, and notes for the person.
-
-    A device in use is not offered to others, so one that is offered while we hold it is a dead connection.
-    """
+def plan(shared: list, attached: list, allowed: dict[str, str], local: list[str]) -> tuple[list, list[str]]:
+    """What to attach, and notes for the person. usbipd-win goes on offering a device that is in use, Linux does not."""
     offered = [device for device in shared if device.hardware_id in allowed]
-    stale = [held for held in attached if any(device.bus == held.bus for device in offered)]
     notes, wanted = [], []
     for hardware_id, name in allowed.items():
         same = [device for device in offered if device.hardware_id == hardware_id]
-        if not same:
+        if not same or any(held.hardware_id == hardware_id for held in attached):
             continue
-        good = [held for held in attached if held.hardware_id == hardware_id and held not in stale]
-        ours = sum(held.hardware_id == hardware_id for held in attached)
-        if len(same) > 1 or good or local.count(hardware_id) > ours:
+        if len(same) > 1 or hardware_id in local:
             notes.append(f"{hardware_id} {name}: more than one is present, none is attached")
             continue
         wanted.append(same[0])
-    return stale, wanted, notes
+    return wanted, notes
 
 
 class Log:
@@ -93,11 +87,8 @@ def reconcile(computer: usbip.Computer, allowed: dict[str, str], log: Log, local
         log.say("computer", f"no answer ({error})")
         return False
     log.say("computer", "answers")
-    stale, wanted, notes = plan(shared, computer.attached(), allowed, local())
+    wanted, notes = plan(shared, computer.attached(), allowed, local())
     log.say("notes", "; ".join(notes) or "none")
-    for device in stale:
-        computer.detach(device)
-        log.say(device.hardware_id, "dead connection removed")
     for device in wanted:
         attach_one(computer, device, allowed[device.hardware_id], log)
     return True

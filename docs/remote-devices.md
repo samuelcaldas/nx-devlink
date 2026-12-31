@@ -32,7 +32,7 @@ sphaira's FTP needs the console's own network, not the laptop: it works only whe
 | `attach failed` | a Windows program holds the device: step 4 above, then replug |
 | `more than one is present` | unplug one of the two, or the one attached to this PC |
 | console not offered | the agent does not run, or the console is in MTP mode |
-| attached, but commands time out | slow connection: `tailscale ping <laptop>`; "via DERP" is a relay. Same Wi-Fi or a direct connection helps |
+| attached, but commands time out | slow connection: `tailscale ping <laptop>`; "via DERP" is a relay. Same Wi-Fi or a direct connection helps. Measured with 50 ms: 1.7 MB/s |
 
 ## Undo
 PC: `systemctl --user stop nxdl-remote-usb; scripts/remote_usb/remote_usb.py detach`. Laptop, in PowerShell:
