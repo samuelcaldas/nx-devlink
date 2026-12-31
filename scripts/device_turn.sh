@@ -42,8 +42,8 @@ make_device() {
 }
 
 case "${1:-all}" in
-    all) show_all; exit 0 ;;
-    new) make_device "${2:?device}"; exit 0 ;;
+    all) (($# <= 1)) || fail "'all' takes no more words; name one device"; show_all; exit 0 ;;
+    new) (($# == 2)) || fail "usage: new DEVICE"; make_device "${2:?device}"; exit 0 ;;
 esac
 device="$1"; shift
 folder="$(folder_of "$device")"
