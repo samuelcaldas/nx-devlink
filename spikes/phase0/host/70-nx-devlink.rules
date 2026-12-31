@@ -1,2 +1,2 @@
-# Lets the logged-in user open the spike agent's USB device (libnx usbComms).
-SUBSYSTEM=="usb", ATTR{idVendor}=="057e", ATTR{idProduct}=="3000", TAG+="uaccess"
+# Lets the logged-in user, and members of plugdev without a desktop session, open the spike agent's USB device (libnx usbComms).
+SUBSYSTEM=="usb", ATTR{idVendor}=="057e", ATTR{idProduct}=="3000", MODE="0660", GROUP="plugdev", TAG+="uaccess"

@@ -1,0 +1,35 @@
+# Plan: devices attached to another computer
+
+[Spec](spec.md)
+
+## Design
+| Part | File | Does |
+|---|---|---|
+| Laptop | `scripts/remote_usb/laptop_setup.ps1` | installs usbipd-win, one AutoBind policy per allowed id, firewall rule limited to the PC's VPN address, optional SSH, `-DryRun`, `-Undo` |
+| PC | `scripts/remote_usb/remote_usb.py` | `status`, `attach`, `watch`, `detach`; reads the allowlist; runs `usbip` as root through `ssh root@localhost` |
+| Allowlist | `scripts/remote_usb/allowed_devices.txt` | `VID:PID name`, one per line; public ids only |
+| Test | `scripts/check_remote_usb.py` | parser and decisions with recorded output; `--virtual` runs the loopback test with a virtual device |
+| Guide | `docs/remote-devices.md` | steps for the person at the laptop, faults, undo |
+
+Environment of the PC: `NXDL_USB_HOST` (VPN name or address of the laptop).
+
+## Decisions
+- **USB/IP first**: both devices keep their normal tools; one mechanism instead of one per device. Decision record: [ADR 0005](../../adr/0005-remote-usb.md).
+- **Policies by hardware id**, not `bind` by port: they hold on every USB port and after a replug.
+- **`watch` is a loop** that compares the remote list with the attached ports every 5 seconds and attaches what is missing. USB/IP has no event for it.
+- **Dead connections**: a device in use is not offered to others. One that is offered while the PC holds it is dead: it is detached and attached again.
+  After 6 rounds without an answer the PC gives its side up.
+- **Never `bind --force`** and no program of the laptop is ended: a device held by a Windows program is reported.
+- **Fallback**: SSH to the laptop, then `adb` through a tunnel, and the agent over the network (mode Y) through a tunnel to the console.
+
+## Tasks
+1. Parser and allowlist with tests. 2. `attach`, `detach`, `status`, `watch`. 3. Loopback test with a virtual device. 4. Laptop script, dry run, undo, test with
+simulated Windows commands (`scripts/check_laptop_setup.ps1`). 5. Guide, index, `CLAUDE.md`. Done 2026-12-31.
+6. With the laptop: the acceptance criteria marked (L).
+
+## Review
+Codex, 2026-12-31, 3 blockers, 10 important, 2 minor. Taken over: 1 and 2 (installer's rule closed first, own rule only for the PC on the Tailscale
+interface, check before sharing), 3 (SSH off by default, key only, refused when a server exists), 4 to 9, 11, 13 to 15.
+- 2, in part: rules of the tailnet itself are not changed; they belong to the owner.
+- 10, in part: speed and time limits are measured with the laptop first; `spike.py` keeps its limits until numbers ask for a change.
+- 12, not taken: `ssh root@localhost` is the owner's way to root on this PC. Names, bus ids and ports are checked and quoted.

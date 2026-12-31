@@ -19,10 +19,14 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
   ([guide](docs/sphaira-ftp.md); results in `outputs/sphaira_ftp/`; test: `scripts/check_sphaira_ftp.py`).
 - Keep the console awake: `scripts/keep_awake.py`, as a user service; start it again after a PC restart
   ([guide](docs/keep-awake.md); logs in `outputs/keep_awake/`; test: `.venv/bin/python scripts/check_keep_awake.py`).
+- Use the console and the phone while they hang on a Windows laptop: `scripts/remote_usb/remote_usb.py watch` with `NXDL_USB_HOST`
+  ([guide](docs/remote-devices.md); logs in `outputs/remote_usb/`; tests: `scripts/check_remote_usb.py --virtual`,
+  `pwsh -NoProfile -File scripts/check_laptop_setup.ps1`).
 - Drive the spike agent: `python3 spikes/phase0/host/spike.py --tcp HOST status` (results in `outputs/phase0_spike/`).
 
 ## Environment
 - `NXDL_DOCKER_CONTEXT` (default `docker-dev`), `NXDL_TOKEN_FILE` (token for TCP).
+- `NXDL_USB_HOST`: VPN name of the computer that shares its USB devices.
 - `NXDL_FTP_HOST`, `NXDL_FTP_PORT` (default 5000), `NXDL_FTP_USER`, `NXDL_FTP_PASSWORD`: sphaira's FTP server.
 
 ## Rules
