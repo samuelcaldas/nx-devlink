@@ -47,5 +47,6 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 ## Gotchas
 - `smGetService` waits for ever for a name that nobody registered: look for the agent's process first.
 - A sysmodule must call `hosversionSet` in `__appInit`; libnx picks `hiddbg` and `usbDs` calls by that version.
+- `std::random_device` in devkitA64 (GCC 15.2.0) has no entropy: the same first number on every console and at every start. Use libnx `randomGet`.
 - Do not take `pmshellGetProcessEventHandle`: it belongs to the system. Poll `pmdmntGetApplicationProcessId`.
 - No `boot2.flag` until the agent has proved stable: a bad boot module can stop the console from starting.
