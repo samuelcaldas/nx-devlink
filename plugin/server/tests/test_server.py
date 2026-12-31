@@ -220,7 +220,13 @@ class ServerTest(unittest.TestCase):
         self.assertIn("state: done", self.finish(self.works("send_file", device="pocket", source="build/data.bin", name="files/data.bin")))
         self.assertEqual(target.read_bytes(), b"new data")
 
-    def test_only_the_ports_own_package_is_installed(self):
+    def test_log_and_end_of_a_closed_app(self):
+        self.works("turn", device="pocket", action="start")
+        self.assertIn("our app: line 1", self.works("app", device="pocket", action="log", lines=200))
+        self.assertNotIn("our app: line 1", self.works("app", device="pocket", action="log", lines=1))
+        self.assertIn("LOW_MEMORY) org.example.red", self.works("app", device="pocket", action="ends"))
+
+    def test_only_the_projects_own_package_is_installed(self):
         apk = self.base / "red/build/data.bin"
         with mock.patch.object(phone, "apk_package", return_value="org.example.other"):
             with self.assertRaisesRegex(Exception, "this project is"):

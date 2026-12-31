@@ -213,15 +213,18 @@ def fetch_file(device: str, name: str, project: str = "") -> str:
 
 @tool
 def app(device: str, action: str, project: str = "", lines: int = 200) -> str:
-    """Your project's app on a phone. action: start, stop, or log (last lines of its Android log)."""
+    """Your project's app on a phone. action: start, stop, log (last lines of its Android log), or ends (why it closed the last
+    times: crash, low memory, not responding, with the memory at that moment; newest first)."""
     here = Here()
     target, machine = _machine(here, device, "phone")
     package = here.configuration.project(here.session, project).package
     with guard.action(target, here.session):
         if action == "log":
             return here.text(machine.log(package, min(max(lines, 1), 2000)))
+        if action == "ends":
+            return here.text("\n".join(machine.ends(package).splitlines()[:max(lines, 1)]))
         if action not in ("start", "stop"):
-            raise Refused("action is start, stop or log")
+            raise Refused("action is start, stop, log or ends")
         (machine.start if action == "start" else machine.stop)(package)
     return f"{package}: {action} sent; check with a picture"
 

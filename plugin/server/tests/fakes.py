@@ -25,7 +25,11 @@ elif words[0] == "shell":
     line = shlex.split(words[1])
     if line[0] == "sha256sum": print(hashlib.sha256(disk(line[1]).read_bytes()).hexdigest(), line[1])
     if line[0] == "mv": disk(line[2]).replace(disk(line[3]))
-    if line[0] == "logcat": print("connected to 192.0.2.77 from SERIAL123")
+    if line[0] == "logcat":
+        rows = ["our app: line 1", "connected to 192.0.2.77 from SERIAL123"] + ["another app"] * 500
+        if "-t" in line: rows = rows[-int(line[line.index("-t") + 1]):]
+        print("\\n".join(row for row in rows if row != "another app"))
+    if line[:3] == ["dumpsys", "activity", "exit-info"]: print("reason=3 (LOW_MEMORY) " + line[3])
     if line[:2] == ["dumpsys", "package"]: print("    userId=10123")
 '''
 FAKE_CURL = '''#!/usr/bin/env python3

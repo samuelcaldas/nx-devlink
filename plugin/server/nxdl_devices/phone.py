@@ -49,6 +49,7 @@ class Phone:
                           f"battery_percent={battery.get('level', 'unknown')}",
                           f"battery_celsius={int(battery['temperature']) / 10 if 'temperature' in battery else 'unknown'}",
                           f"free_space={self._shell('df', '-h', '/data').split()[-3]}",
+                          *re.findall(r"^Mem(?:Total|Available): +\d+ kB", self._shell("cat", "/proc/meminfo"), re.M),
                           f"screen={self._shell('wm', 'size').split()[-1]}",
                           f"app_in_front={focus.group(1) if focus else 'unknown (locked or no window)'}"))
 
@@ -80,7 +81,13 @@ class Phone:
         uid = re.search(r"userId=(\d+)|appId=(\d+)", self._shell("dumpsys", "package", package))
         if not uid:
             raise Refused(f"{package} is not installed")
-        return self._shell("logcat", "-d", "-t", str(lines), f"--uid={uid.group(1) or uid.group(2)}")
+        # `-t N` counts the lines of all apps before the filter, so a closed app would seem to have no log: cut here instead.
+        text = self._shell("logcat", "-d", "-b", "main,system,crash", f"--uid={uid.group(1) or uid.group(2)}")
+        return "\n".join(text.splitlines()[-lines:])
+
+    def ends(self, package: str) -> str:
+        """Why Android ended the app the last times; it keeps this when the log is gone."""
+        return self._shell("dumpsys", "activity", "exit-info", package)
 
     @staticmethod
     def _root(package: str, name: str) -> str:

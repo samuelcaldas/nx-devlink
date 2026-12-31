@@ -28,6 +28,7 @@ could harm it. Its texts say what to do next; follow them.
 ## When something fails
 | The tool says | Do |
 |---|---|
+| (a phone app closed by itself) | `app` with `ends` gives Android's reason and the memory; then `app` with `log` |
 | does not hold the turn | `turn` start or join; nothing was sent |
 | agent does not answer, 0 consoles, adb not found | wait a minute, try once more; then tell the owner which device is away and work on something else |
 | INCOMPLETE FILES | send that file again before the game is opened |

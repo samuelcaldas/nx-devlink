@@ -10,7 +10,7 @@ after a refused turn, an old address, a proxy set for the whole shell. The owner
 1. **One plugin** for Claude Code, installed from this repository, with one MCP server and skills. The server also works in other MCP clients (Codex).
 2. **An agent names a device and an action**, never an address, port, serial number, proxy or token. Those come from one private configuration file.
 3. **Tools**: list devices with queue and connection; take, end and join a turn; picture; input (buttons and sticks for consoles; tap, swipe, key, text for
-   phones); list, send and fetch files; for phones install, start, stop, log; device facts, only those that the device reports (console: firmware, memory, application; phone: version, temperature, free space, app in front).
+   phones); list, send and fetch files; for phones install, start, stop, log, reason of the last ends; device facts, only those that the device reports (console: firmware, memory, application; phone: version, temperature, free space, app in front).
 4. **The server enforces the turn**: every action that changes a device, or shows its screen, needs the turn of the calling session on that device.
    Listing devices and queues never does, and asks no device.
    The session is known from the project folder in which the server starts; a tool call cannot name another one.
