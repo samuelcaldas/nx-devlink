@@ -7,5 +7,6 @@
 | [0003 Starting and restarting the game](0003-relaunch.md) | proposed, waits for spikes S1 and S2 |
 | [0004 Log ring owned by the agent](0004-log-ring.md) | proposed, waits for spike S3 |
 | [0005 USB/IP for devices on another computer](0005-remote-usb.md) | accepted |
+| [0006 MCP server that enforces the device rules](0006-agent-plugin.md) | accepted |
 
 [Back to the index](../README.md)

@@ -43,8 +43,17 @@ expect "*fish aoe sims2"
 # add: at the end, only once, also while the same name is testing.
 refuse add aoe
 refuse add "a b"
-accept add fish
-expect "*fish aoe sims2 fish"
+refuse add fish
+accept add beat
+expect "*fish aoe sims2 beat"
+
+# done waits for a running action.
+exec 7>"$CONSOLE_TURN_DIR/operation.lock"
+flock 7
+refuse "done" fish ok
+exec 7>&-
+accept "done" fish ok
+expect "aoe sims2 beat"
 printf '' >"$CONSOLE_TURN_DIR/queue.txt"
 accept add fish
 expect "fish"

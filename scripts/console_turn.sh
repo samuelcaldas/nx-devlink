@@ -5,6 +5,7 @@
 # Usage:   console_turn.sh status | start NAME | done NAME "RESULT" | add NAME
 #          start fails (exit 1) unless NAME is first in the queue and not testing yet; done fails unless NAME is testing,
 #          and hands the turn to the next name; add puts NAME at the end, once.
+#          done is refused while an action of the MCP server (plugin/) or a copy still runs on the device (operation.lock).
 #          status also shows the last console state of the keep-awake service, or warns when it is not running.
 # Env:     CONSOLE_TURN_DIR  state folder (default: outputs/console_turn of this repo)
 # Output:  queue.txt (names in order; "*" before the first one = testing now), history.log
@@ -16,6 +17,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 state="${CONSOLE_TURN_DIR:-$root/outputs/console_turn}"
 mkdir -p "$state"
 touch "$state/queue.txt" "$state/history.log"
+if [[ "${1:-}" == "done" ]]; then
+    exec 8>"$state/operation.lock"
+    flock -n 8 || { echo "console_turn: an action or copy still runs on this device; wait for its end" >&2; exit 1; }
+fi
 exec 9>"$state/lock"
 flock 9
 
@@ -62,7 +67,7 @@ add_name() {
     [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || fail "bad name '$1'"
     local queue
     queue="$(<"$state/queue.txt")" || fail "cannot read the queue"
-    ! grep -qxF -- "$1" <<<"$queue" || fail "'$1' already waits in the queue"
+    ! grep -qxF -- "$1" <<<"${queue#\*}" || fail "'$1' already waits in the queue"
     replace_queue "${queue:+$queue$'\n'}$1"
     record "ADD $1"
 }

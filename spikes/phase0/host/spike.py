@@ -157,7 +157,7 @@ def run(client: link.Client, arguments: argparse.Namespace) -> tuple[str, bytes]
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     transport = parser.add_mutually_exclusive_group(required=True)
-    transport.add_argument("--tcp", metavar="HOST")
+    transport.add_argument("--tcp", metavar="HOST[:PORT]")
     transport.add_argument("--usb", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("status", "ring", "terminate", "input-off", "screenshot"):
@@ -182,7 +182,8 @@ def connect(arguments: argparse.Namespace) -> link.Client:
         client.hello()
         return client
     token = Path(os.environ.get("NXDL_TOKEN_FILE", TOKEN)).read_text(encoding="ascii").strip()
-    client = link.Client(link.TcpStream(arguments.tcp))
+    host, _, port = arguments.tcp.partition(":")
+    client = link.Client(link.TcpStream(host, int(port or link.TCP_PORT)))
     client.hello(token)
     return client
 
