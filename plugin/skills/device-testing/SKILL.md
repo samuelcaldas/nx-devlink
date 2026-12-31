@@ -20,6 +20,9 @@ could harm it. Its texts say what to do next; follow them.
 ## Shortcut on the home menu of a console
 Always make one for your game on each console where it has none: later tests start it in one step, without sphaira. The program's path must stay the same; new
 builds then need no new shortcut, only a changed icon or name does.
+0. **Look first if it exists, never make a second one**: go through all tiles of the home menu, also "all software" at its end. A tile that shows its icon and starts
+   the game: done. sphaira numbers a shortcut by the program's path: the same path replaces the old tile (the way to repair one with a wrong icon), another
+   folder or file name makes a second tile. So keep the path; after a change of path tell the owner which tile is old, do not delete it yourself.
 1. sphaira on the screen, select your game, X (options), go down to the entry for a forwarder shortcut. **Take a picture before A: "delete" is right beside it.**
 2. HOME: the tile must show its icon and start the game. A loading icon that never ends: the icon's format is wrong (4:2:0 JPEG needed, `docs/home-menu-icon.md`
    in the nx-devlink repository).
