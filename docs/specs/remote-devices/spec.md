@@ -40,4 +40,4 @@ transport (it carries text, not USB; a Claude session on the laptop stays a manu
 
 ## Security
 USB/IP has no login and no encryption: the VPN encrypts, and the laptop's firewall allows only the PC's VPN address. The SSH fallback is off by
-default, uses a key made for this purpose, and gives the PC administrator rights on the laptop: the owner turns it on knowingly.
+default, uses a key made for this purpose, and that key can only tunnel connections (no commands, no files). The tunnel also reaches the local network of the laptop.
