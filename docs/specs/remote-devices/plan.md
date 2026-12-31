@@ -37,8 +37,11 @@ Windows Server 2019 virtual machine on this PC, usbipd-win 5.3.0, two emulated U
 - Tunnel for sphaira's FTP: with the limits that the script writes (`restrict,port-forwarding,command="exit"`) the key ran no command and opened no
   sftp; 60 MB went through `curl` and a SOCKS tunnel to a test FTP server and back, identical.
 
-Not proved: the real console and phone, sphaira's FTP server through the tunnel, Tailscale's interface, winget, a third computer that is refused, the
-installation of the Windows SSH server by the script.
+- With the real laptop (Windows 11, winget, Tailscale, direct connection of 50 ms): setup in one run; console and phone attached by themselves;
+  `spike.py --usb status` works, a screenshot takes 0.6 s; echo 0.27 MB/s each way. sphaira's FTP through the laptop's own SSH server: about 3 MB/s.
+
+Not proved: writing to the real card, replugs, a third computer that is refused, undo on the laptop, the installation of the Windows SSH server by the
+script, two consoles with the agent at the same time (one USB id for both: only one is attached; use the network mode for the second).
 
 ## Review
 Codex, 2026-12-31, 3 blockers, 10 important, 2 minor. Taken over: 1 and 2 (installer's rule closed first, own rule only for the PC on the Tailscale

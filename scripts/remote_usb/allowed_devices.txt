@@ -1,3 +1,5 @@
 # USB devices that remote_usb.py may attach: VID:PID name. Ids of models, never serial numbers.
 057e:3000 console, nx-devlink agent
 04e8:6860 Samsung phone (MTP and adb)
+18d1:4ee2 Android phone (Google id, MTP and ADB; Moto G30)
+18d1:4ee7 Android phone (Google id, ADB only)

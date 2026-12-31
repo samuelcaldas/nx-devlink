@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -158,6 +159,16 @@ def setup_command(allowed: dict[str, str], tunnel: bool = False) -> str:
             f"-HardwareId {','.join(allowed)}" + (f" -Ssh '{tunnel_key()}'" if tunnel else ""))
 
 
+def vpn_address(name: str) -> str:
+    """The VPN address of a computer whose name this PC's DNS does not know; otherwise the name itself."""
+    try:
+        socket.getaddrinfo(name, None)
+        return name
+    except socket.gaierror:
+        found = subprocess.run(["tailscale", "ip", "-4", name], capture_output=True, text=True, check=False).stdout.split()
+        return found[0] if found else name
+
+
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("status", "attach", "watch", "detach", "setup-command"))
@@ -176,7 +187,7 @@ def main() -> int:
         print(setup_command(allowed, arguments.tunnel))
         return 0
     try:
-        computer = usbip.Computer(arguments.host, arguments.tcp_port)
+        computer = usbip.Computer(vpn_address(arguments.host) if arguments.host else "", arguments.tcp_port)
     except ValueError as error:
         print(f"{error}: set NXDL_USB_HOST or --host", file=sys.stderr)
         return 2
