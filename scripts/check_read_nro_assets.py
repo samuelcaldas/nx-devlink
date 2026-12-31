@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 import read_nro_assets as R
+import replace_nro_icon as I
 
 ICON = b"\xff\xd8\xff\xc0\x00\x11\x08\x01\x00\x01\x00\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01\xff\xd9"
 
@@ -12,7 +13,7 @@ ICON = b"\xff\xd8\xff\xc0\x00\x11\x08\x01\x00\x01\x00\x03\x01\x22\x00\x02\x11\x0
 def nro(icon=ICON, nacp=None):
     nacp = b"My Game".ljust(R.NACP_BYTES, b"\0") if nacp is None else nacp
     code = b"\0" * 16 + b"NRO0" + b"\0" * 4 + struct.pack("<I", 0x20) + b"\0" * 4
-    places = struct.pack("<6Q", R.ASSET_HEADER_BYTES, len(icon), R.ASSET_HEADER_BYTES + len(icon), len(nacp), 0, 0)
+    places = struct.pack("<6Q", R.ASSET_HEADER_BYTES, len(icon), R.ASSET_HEADER_BYTES + len(icon), len(nacp), R.ASSET_HEADER_BYTES + len(icon) + len(nacp), 0)
     return code + b"ASET" + b"\0" * 4 + places + icon + nacp
 
 
@@ -34,6 +35,14 @@ def main():
             shown(whole[:end])
         for end in range(len(ICON)):
             shown(nro(icon=ICON[:end]))
+    old = nro(icon=b"\xff\xd8 longer than the new icon, and of the wrong kind \xff\xd9")
+    assert I.replaced(old, ICON) == nro() and I.replaced(nro(), ICON) == nro()
+    for data, icon in ((old, b"no jpeg"), (b"", ICON), (nro()[:-1], ICON), (nro()[:0x20], ICON)):
+        try:
+            I.replaced(data, icon)
+        except ValueError:
+            continue
+        raise AssertionError("a bad file was accepted")
     print("PASS")
 
 

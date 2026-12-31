@@ -6,6 +6,7 @@ sphaira copies the icon of the NRO unchanged into the shortcut. sphaira's own li
 4:2:0 colour, the third the same with 4:4:4. This is the likely cause, **not yet proved** on a console with a corrected icon.
 
 1. Look: `python3 scripts/read_nro_assets.py mygame.nro`. The icon line should say `<baseline 256x256 3 parts ['2x2', '1x1', '1x1']>`.
-2. Convert: `convert icon.png -resize 256x256 -strip -interlace none -sampling-factor 4:2:0 -quality 92 icon.jpg`. Without the option ImageMagick
-   writes 4:4:4 at quality 90 and above.
+2. Make a 256x256 baseline JPEG with 4:2:0 colour and no metadata. ImageMagick writes 4:4:4 at quality 90 and above unless it gets
+   `-sampling-factor 4:2:0`. Compare at 4x zoom: coloured edges become softer, a little sharpening of the colour before the change helps.
+   Without a new build: `python3 scripts/replace_nro_icon.py mygame.nro icon.jpg mygame-icon.nro` writes a copy with another icon and the same code.
 3. Build, copy the NRO, delete the old shortcut and make a new one: the shortcut holds its own copy of the icon.
