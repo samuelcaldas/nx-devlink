@@ -34,7 +34,7 @@ Remote development and debugging of Nintendo Switch homebrew ports: PC tool, sys
 - `NXDL_FTP_HOST`, `NXDL_FTP_PORT` (default 5000), `NXDL_FTP_USER`, `NXDL_FTP_PASSWORD`: sphaira's FTP server.
 
 ## Rules
-- Generate, adjust, edit and convert images and icons with Codex, never by hand. The launcher icon is `spikes/phase0/launcher/icon.jpg`; the build checks that the NROs hold it.
+- Generate, adjust, edit and convert images and icons with Codex and its image tool, as bitmaps, never by hand or as drawn shapes. The launcher icon is `spikes/phase0/launcher/icon.jpg`; the build checks that the NROs hold it.
 - The tool serves any developer and any project (owner, 2026-12-31): no name, path or marker of a concrete game or project anywhere in this repository,
   tests, examples and docs included. Use `mygame`. Projects are named in private configuration: `NXDL_PROJECTS`, `projects.txt` on the card, `devices.toml`.
 - This repository is public (`samuelcaldas/nx-devlink`): notes about the owner's PC, sessions or network go to `local/`.
