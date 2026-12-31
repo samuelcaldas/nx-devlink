@@ -8,6 +8,7 @@ struct ring;
 
 bool agent_running(void);
 Result agent_start(void);
+/* Lets the agent take its virtual controller off, then ends it. Closes this side's connection. */
 Result agent_stop(void);
 Result agent_connect(void);
 void agent_disconnect(void);

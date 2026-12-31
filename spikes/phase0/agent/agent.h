@@ -65,6 +65,8 @@ void ipc_server_queue_request(u32 mode);
 /* virtual_pad.c */
 Result virtual_pad_press(const struct input_step *step);
 void virtual_pad_detach(void);
+/* Takes the controller off for good before the process is ended. False when a running input step did not end in time. */
+bool virtual_pad_retire(void);
 /* transports */
 Result tcp_transport_start(void);
 Result usb_transport_start(void);

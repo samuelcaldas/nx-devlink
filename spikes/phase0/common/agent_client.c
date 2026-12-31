@@ -29,8 +29,19 @@ Result agent_start(void)
     return rc;
 }
 
+/* An agent before phase0-4 answers with an error, and an agent that is absent needs nothing. */
+static void prepare_stop(void)
+{
+    Result rc = agent_connect();
+    if (R_SUCCEEDED(rc))
+        rc = serviceDispatch(&session, AGENT_COMMAND_PREPARE_STOP);
+    spike_log("AGENT prepare stop rc=%08x", rc);
+    agent_disconnect();
+}
+
 Result agent_stop(void)
 {
+    prepare_stop();
     Result rc = pmshellInitialize();
     if (R_FAILED(rc))
         return rc;

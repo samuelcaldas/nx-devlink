@@ -11,6 +11,7 @@
 #define THREAD_PRIORITY 0x2C
 #define THREAD_CORE 3
 #define REQUEST_LIFETIME_MS 3000u
+#define RESULT_BUSY MAKERESULT(Module_Libnx, LibnxError_Timeout)
 #define RESULT_UNKNOWN_COMMAND MAKERESULT(Module_Libnx, LibnxError_BadInput)
 
 static SharedMemory shared;
@@ -69,6 +70,13 @@ static void answer_request(u32 command)
     if (command == AGENT_COMMAND_TAKE_REQUEST) {
         u32 mode = take_request();
         write_reply(0, &mode, INVALID_HANDLE);
+        return;
+    }
+    if (command == AGENT_COMMAND_PREPARE_STOP) {
+        bool ready = virtual_pad_retire();
+        spike_log("STOP prepared=%d", ready);
+        memset(armGetTls(), 0, 0x100); /* the calls above used the message buffer */
+        write_reply(ready ? 0 : RESULT_BUSY, NULL, INVALID_HANDLE);
         return;
     }
     write_reply(RESULT_UNKNOWN_COMMAND, NULL, INVALID_HANDLE);

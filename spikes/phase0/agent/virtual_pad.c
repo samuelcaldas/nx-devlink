@@ -2,10 +2,15 @@
 #include "agent.h"
 #include "spike.h"
 
+#define RETIRE_TRIES 40
+#define RETIRE_WAIT_NS 50000000LL
+#define RESULT_RETIRED MAKERESULT(Module_Libnx, LibnxError_NotInitialized)
+
 static alignas(0x1000) u8 work_buffer[0x1000];
 static HiddbgHdlsSessionId session;
 static HiddbgHdlsHandle handle;
 static bool attached;
+static bool retired;
 
 static Result attach(void)
 {
@@ -48,6 +53,8 @@ static Result release_all(void)
 
 Result virtual_pad_press(const struct input_step *step)
 {
+    if (retired)
+        return RESULT_RETIRED;
     Result rc = attached ? 0 : attach();
     if (R_SUCCEEDED(rc))
         rc = set_state(step);
@@ -70,4 +77,19 @@ void virtual_pad_detach(void)
     hiddbgReleaseHdlsWorkBuffer(session);
     hiddbgExit();
     attached = false;
+}
+
+/* A process that ends with the controller attached leaves it behind as a dead player 1. */
+bool virtual_pad_retire(void)
+{
+    for (int i = 0; i < RETIRE_TRIES; i++) {
+        if (mutexTryLock(&commands_lock)) {
+            retired = true;
+            virtual_pad_detach();
+            mutexUnlock(&commands_lock);
+            return true;
+        }
+        svcSleepThread(RETIRE_WAIT_NS);
+    }
+    return false;
 }

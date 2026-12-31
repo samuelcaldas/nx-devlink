@@ -29,8 +29,9 @@ several controllers was not affected. `spike.py` attaches the controller again o
 end the game (`spike.py --usb terminate`), then on the HOME menu open Controllers, "Change Grip/Order", send `L+R`, then `A`. Only our
 controller is left, with one light. The icon at the bottom left of the HOME menu shows the player number.
 
-**Before stopping the agent** (`-`, ZL or an update) run `spike.py --usb input-off`, so that no controller is left behind. Not proved yet.
-The agent should do this by itself in the next version.
+**Stopping the agent.** Since phase0-4 the launcher first asks the agent to take its controller off (`-` and ZL do this; `STOP prepared=1` in
+`agent.log`). A running input step gets 2 seconds to end. Built and unit-tested only, not yet tried on a console. With an older agent, and
+before the update from phase0-3 to phase0-4, run `spike.py --usb input-off` first.
 
 ## Files and agent update (since phase0-2)
 - `spike.py --usb push build/game.nro /switch/aoe2/aoe2_game.nro`, `pull /switch/aoe2/logs/x.log`, `ls /switch/aoe2/logs`.

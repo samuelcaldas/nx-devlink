@@ -4,7 +4,7 @@
 
 #include <switch.h>
 
-#define SPIKE_VERSION "phase0-3"
+#define SPIKE_VERSION "phase0-4"
 #define AGENT_PROGRAM_ID 0x00FF00004E58444CULL
 #define SPIKE_FOLDER "sdmc:/switch/nx-devlink-spike"
 #define LAUNCHER_PATH SPIKE_FOLDER "/launcher.nro"
@@ -19,6 +19,7 @@
 enum agent_command {
     AGENT_COMMAND_GET_RING = 0,     /* out: copy handle of the shared memory */
     AGENT_COMMAND_TAKE_REQUEST = 1, /* out: u32 victim mode, VICTIM_NONE when nothing is queued */
+    AGENT_COMMAND_PREPARE_STOP = 2, /* takes the virtual controller off; no input is accepted afterwards */
 };
 
 enum victim_mode {
