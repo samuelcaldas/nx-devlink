@@ -34,11 +34,15 @@ Windows Server 2019 virtual machine on this PC, usbipd-win 5.3.0, two emulated U
 - Unplugged and plugged into another port: attached again by itself within seconds. Sudden loss of the connection: back 7 seconds after its return.
 - With 50 ms of added delay (like a relayed VPN): 1.7 MB/s, and an attach takes up to 7 seconds. A package of 1 GB would need about 10 minutes.
 
-Not proved: the real console and phone, Tailscale's interface, winget, a third computer that is refused, the SSH option.
+- Tunnel for sphaira's FTP: with the limits that the script writes (`restrict,port-forwarding,command="exit"`) the key ran no command and opened no
+  sftp; 60 MB went through `curl` and a SOCKS tunnel to a test FTP server and back, identical.
+
+Not proved: the real console and phone, sphaira's FTP server through the tunnel, Tailscale's interface, winget, a third computer that is refused, the
+installation of the Windows SSH server by the script.
 
 ## Review
 Codex, 2026-12-31, 3 blockers, 10 important, 2 minor. Taken over: 1 and 2 (installer's rule closed first, own rule only for the PC on the Tailscale
-interface, check before sharing), 3 (SSH off by default, key only, refused when a server exists), 4 to 9, 11, 13 to 15.
+interface, check before sharing), 3 (SSH off by default, key only, tunnels only, refused when a server exists), 4 to 9, 11, 13 to 15.
 - 2, in part: rules of the tailnet itself are not changed; they belong to the owner.
 - 10, in part: speed and time limits are measured with the laptop first; `spike.py` keeps its limits until numbers ask for a change.
 - 12, not taken: `ssh root@localhost` is the owner's way to root on this PC. Names, bus ids and ports are checked and quoted.

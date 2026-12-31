@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Use the console and the phone while they are attached to another computer (USB/IP over the VPN).
 
-Usage:   scripts/remote_usb/remote_usb.py status | attach | detach | watch [--seconds 5] | setup-command
+Usage:   scripts/remote_usb/remote_usb.py status | attach | detach | watch [--seconds 5] | setup-command [--tunnel]
          status         what the other computer shares and what is attached here
          attach         attach every allowed device once
          watch          attach allowed devices again whenever they are back; runs until it is stopped
          detach         give all devices of that computer back (stop `watch` first, or it takes them again)
-         setup-command  print the PowerShell command for the laptop, with the VPN addresses of this PC
+         setup-command  print the PowerShell command for the laptop, with the VPN addresses of this PC;
+                        --tunnel adds an SSH server that this PC may use only to tunnel (own key, made when missing)
 Env:     NXDL_USB_HOST  VPN name or address of the other computer (never in Git)
 Options: --host NAME, --tcp-port N (default 3240), --allow FILE (default allowed_devices.txt beside this file)
 Output:  outputs/remote_usb/<date>.log (every change of state) and stdout
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS = ROOT / "outputs/remote_usb"
 ALLOWED = Path(__file__).resolve().with_name("allowed_devices.txt")
 SETUP_URL = "https://raw.githubusercontent.com/samuelcaldas/nx-devlink/main/scripts/remote_usb/laptop_setup.ps1"
+TUNNEL_KEY = Path.home() / ".ssh" / "nxdl_laptop"
 LOST_ROUNDS = 6  # rounds without an answer before our side is given up, so that the other side is free again
 
 
@@ -142,11 +144,18 @@ def status(computer: usbip.Computer, allowed: dict[str, str]) -> int:
     return 0 if attached else 1
 
 
-def setup_command(allowed: dict[str, str]) -> str:
+def tunnel_key() -> str:
+    """Public key that the laptop accepts for tunnels only."""
+    if not TUNNEL_KEY.exists():
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "nx-devlink", "-f", str(TUNNEL_KEY)], check=True)
+    return TUNNEL_KEY.with_suffix(".pub").read_text(encoding="utf-8").strip()
+
+
+def setup_command(allowed: dict[str, str], tunnel: bool = False) -> str:
     addresses = subprocess.run(["tailscale", "ip"], capture_output=True, text=True, check=True).stdout.split()
     return (f"$f = \"$env:TEMP\\laptop_setup.ps1\"; Invoke-WebRequest {SETUP_URL} -OutFile $f; "
             f"powershell -ExecutionPolicy Bypass -File $f -PcAddress {','.join(addresses)} "
-            f"-HardwareId {','.join(allowed)}")
+            f"-HardwareId {','.join(allowed)}" + (f" -Ssh '{tunnel_key()}'" if tunnel else ""))
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -156,6 +165,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--tcp-port", type=int, default=usbip.DEFAULT_PORT)
     parser.add_argument("--allow", type=Path, default=ALLOWED)
     parser.add_argument("--seconds", type=float, default=5.0)
+    parser.add_argument("--tunnel", action="store_true")
     return parser.parse_args()
 
 
@@ -163,7 +173,7 @@ def main() -> int:
     arguments = parse_arguments()
     allowed = read_allowed(arguments.allow)
     if arguments.command == "setup-command":
-        print(setup_command(allowed))
+        print(setup_command(allowed, arguments.tunnel))
         return 0
     try:
         computer = usbip.Computer(arguments.host, arguments.tcp_port)

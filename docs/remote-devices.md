@@ -5,10 +5,10 @@ The console and the test phone hang on a Windows laptop; this PC uses them throu
 
 ## At the laptop, once (about 5 minutes)
 1. Tailscale is connected, in the same network as the PC.
-2. On the PC: `scripts/remote_usb/remote_usb.py setup-command`. Copy the line into PowerShell on the laptop. Windows asks for administrator rights.
+2. On the PC: `scripts/remote_usb/remote_usb.py setup-command --tunnel` (without `--tunnel`: USB only, no way to send large files to the card). Copy the line into PowerShell on the laptop. Windows asks for administrator rights.
    To see first what it would change, add `-DryRun`.
 3. It installs usbipd-win, closes the installer's opening for the local network, opens TCP 3240 only for the PC, and allows two USB models: the console
-   with the agent, and the phone. The last line names the laptop.
+   with the agent, and the phone. The last line names the laptop and the user.
 4. Close programs that hold the devices: Android Studio, `adb` (`adb kill-server` on the laptop), phone or console file managers.
 
 ## At the devices, each time
@@ -23,7 +23,17 @@ systemd-run --user --unit=nxdl-remote-usb -p Restart=always -E NXDL_USB_HOST="$N
 scripts/remote_usb/remote_usb.py status
 ```
 Then everything works as usual: `spike.py --usb`, `adb`, the [keeper](keep-awake.md) (start it again; it does not survive a restart of the PC).
-sphaira's FTP needs the console's own network, not the laptop: it works only when the PC reaches that network.
+
+### Files for the console's card
+- One `.nro` of a registered port: `spike.py --usb push` goes over USB.
+- Everything else goes to sphaira's FTP, through a tunnel over the laptop. Laptop and console must be in the same local network:
+```
+ssh -N -D 127.0.0.1:1080 -i ~/.ssh/nxdl_laptop -o IdentitiesOnly=yes USER@$NXDL_USB_HOST &
+ALL_PROXY=socks5h://127.0.0.1:1080 curl --speed-limit 1 --speed-time 120 -T FILE "ftp://<console address>:5000/PATH"
+```
+  `sphaira_ftp.py` does not use the tunnel; use `curl`, read the file back and compare. The laptop's key allows tunnels only: no commands, no files. A tunnel
+  reaches what the laptop reaches, its local network included.
+- Without the tunnel: sphaira's MTP mode and the Windows Explorer, by the person at the laptop.
 
 ## Faults
 | Sign | Do |
@@ -39,6 +49,5 @@ PC: `systemctl --user stop nxdl-remote-usb; scripts/remote_usb/remote_usb.py det
 `powershell -ExecutionPolicy Bypass -File $env:TEMP\laptop_setup.ps1 -Undo`. It takes back only what the script did.
 
 ## Second way
-If USB sharing fails, `-Ssh "<public key>"` in the setup line also installs an SSH server that only this PC reaches, with that key only. **It gives the PC
-administrator rights on the laptop.** Then: `ssh -L 5038:127.0.0.1:5037 USER@LAPTOP` and `adb -H 127.0.0.1 -P 5038 devices` for the phone;
-`ssh -L 28280:CONSOLE:28280 USER@LAPTOP` and `spike.py --tcp 127.0.0.1` for the console (agent started with Y). Not tried yet.
+If USB sharing fails, the tunnel also carries the other connections: `ssh -N -L 5038:127.0.0.1:5037 ...` and `adb -H 127.0.0.1 -P 5038 devices` for the phone
+(adb must run on the laptop); `-L 28280:CONSOLE:28280` and `spike.py --tcp 127.0.0.1` for the console (agent started with Y). Not tried yet.

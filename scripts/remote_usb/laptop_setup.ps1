@@ -2,7 +2,7 @@
 Purpose: share the console and the test phone of this Windows computer with ONE Linux PC, through Tailscale only.
 Steps:   1. installs usbipd-win (winget) when it is missing; 2. closes the installer's firewall rule (local network) and opens TCP 3240 only
          for the PC, on the Tailscale interface; 3. checks that; 4. allows the given USB models to be taken by the PC (AutoBind policy).
-         With -Ssh it also opens an SSH server for the PC with one key (administrator rights on this computer!). Off by default.
+         With -Ssh it also opens an SSH server for the PC with one key that can only tunnel connections (no commands, no files). Off by default.
 Usage:   powershell -ExecutionPolicy Bypass -File laptop_setup.ps1 -PcAddress 100.x.y.z -HardwareId 057e:3000,04e8:6860 [-DryRun]
          powershell -ExecutionPolicy Bypass -File laptop_setup.ps1 -Undo [-DryRun]
          On the PC, `scripts/remote_usb/remote_usb.py setup-command` prints the first line with the right addresses.
@@ -31,6 +31,7 @@ $UsbRule = 'nx-devlink usbip'
 $SshRule = 'nx-devlink ssh'
 $MinimumVersion = [version]'5.0'
 $Package = 'https://github.com/dorssel/usbipd-win/releases/download/v5.3.0/usbipd-win_5.3.0_x64.msi' # without winget
+$KeyLimits = 'restrict,port-forwarding,command="exit"' # `restrict` alone still allows commands
 $Guid = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'
 
 function Say([string]$Text) {
@@ -177,7 +178,7 @@ function Add-Ssh($Journal, [string]$Adapter) {
     $keys = Join-Path $env:ProgramData 'ssh\administrators_authorized_keys'
     if (Get-Service sshd -ErrorAction SilentlyContinue) { throw 'An SSH server is here already. Add the key to it by hand; this script does not change it.' }
     $Journal.sshInstalled = $true
-    $Journal.sshKey = $Ssh
+    $Journal.sshKey = "$KeyLimits $Ssh"
     Save-Journal $Journal
     Change 'install the OpenSSH server of Windows, stopped' {
         Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null
@@ -188,7 +189,7 @@ function Add-Ssh($Journal, [string]$Adapter) {
         Start-Service sshd; Stop-Service sshd # the first start writes the settings and the host keys
         $settings = Join-Path $env:ProgramData 'ssh\sshd_config'
         @('PasswordAuthentication no', 'KbdInteractiveAuthentication no') + (Get-Content $settings) | Set-Content $settings
-        Add-Content -Path $keys -Value $Ssh
+        Add-Content -Path $keys -Value $Journal.sshKey
         icacls $keys /inheritance:r /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null
         Set-Service sshd -StartupType Automatic
         Start-Service sshd
@@ -232,7 +233,7 @@ function Install-Everything {
     if ($Ssh) { Add-Ssh $journal $adapter }
     if ($DryRun) { return }
     & (Get-Usbipd) list
-    Say "READY. Tell the PC the name of this computer: $env:COMPUTERNAME"
+    Say "READY. Tell the PC the name of this computer: $env:COMPUTERNAME (user: $env:USERNAME)"
 }
 
 if (-not $DryRun -and -not (Test-Administrator)) { Restart-AsAdministrator; return }
